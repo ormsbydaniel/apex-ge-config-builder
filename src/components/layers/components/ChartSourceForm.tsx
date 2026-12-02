@@ -121,7 +121,7 @@ export function ChartSourceForm({
   const [titleOpen, setTitleOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(true);
-  const [activeTab, setActiveTab] = useState('data');
+  const [activeTab, setActiveTab] = useState(editingChart !== undefined ? 'title' : 'data');
   
   // Use chart editor state hook
   const {
