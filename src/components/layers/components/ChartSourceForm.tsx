@@ -783,11 +783,8 @@ export function ChartSourceForm({
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
-                  <ArrowLeft className="h-4 w-4 mr-1" /> Back to data sources
+                  <ArrowLeft className="h-4 w-4 mr-1" /> Back to chart types
                 </Button>
-                <span className="text-sm font-medium truncate">
-                  {isEditing ? 'Edit chart' : 'Add chart'} · <span className="text-muted-foreground">{SOURCE_TYPE_LABELS[sourceType] ?? sourceType}</span>
-                </span>
               </div>
             </div>
 
