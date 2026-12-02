@@ -9,9 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 interface ChartSettingsPanelProps {
   config: ChartConfig;
   onChange: (config: ChartConfig) => void;
+  /** Which part to show; defaults to axes and legend together. */
+  section?: 'all' | 'axes' | 'legend';
 }
 
-export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps) {
+export function ChartSettingsPanel({ config, onChange, section = 'all' }: ChartSettingsPanelProps) {
   const updateLayout = (updates: Partial<ChartLayout>) => {
     onChange({ ...config, layout: { ...config.layout, ...updates } });
   };
@@ -51,9 +53,15 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
 
   const isPie = config.traces?.[0]?.type === 'pie' || (config as any).chartType === 'pie';
 
+  const showAxes = section !== 'legend' && !isPie;
+  const showLegend = section !== 'axes';
+  const gridCols = section === 'legend' || isPie
+    ? 'grid-cols-1'
+    : section === 'axes' ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-[1fr_auto_1fr_auto_1fr]';
+
   return (
-    <div className={`grid ${isPie ? 'grid-cols-1' : 'grid-cols-[1fr_auto_1fr_auto_1fr]'} gap-3 pt-2`}>
-      {!isPie && <>
+    <div className={`grid ${gridCols} gap-3 pt-2`}>
+      {showAxes && <>
       {/* X-Axis */}
       <div className="space-y-1.5">
         <Label className="text-xs font-medium">X-Axis</Label>
@@ -175,10 +183,10 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
         </div>
       </div>
 
-      <div className="w-px bg-border" />
+      {showLegend && <div className="w-px bg-border" />}
       </>}
 
-      <div className="space-y-1.5">
+      {showLegend && <div className="space-y-1.5">
         <div className="flex items-center gap-2">
           <Label className="text-xs font-medium">Legend</Label>
           <Switch checked={config.layout?.showlegend !== false} onCheckedChange={(checked) => updateLayout({ showlegend: checked })} className="scale-75" />
@@ -217,7 +225,7 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
             </div>
           </>
         )}
-      </div>
+      </div>}
     </div>
   );
 }

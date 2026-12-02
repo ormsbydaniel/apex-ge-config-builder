@@ -19,3 +19,4 @@
 - Builder owns the Keycloak session; the embedded explorer receives tokens only via the auth bridge in `src/hooks/useViewerAuthBridge.ts`; tokens stay in memory.
 - Builder drafts are autosaved only through `src/utils/draftStorage.ts` and restored with `RESTORE_DRAFT`, never `LOAD_CONFIG`, so unsaved state survives reloads and redirects, and new config fields are added to the persisted envelope in one place.
 - Chart add/edit shows the original `ChartSourceForm` (via `LayerFormHandler`) inside a Dialog in `LayersTabCore`, unchanged, so the pop-up keeps full parity with the old full-page form; further pop-up changes extend that form via props rather than rewriting it.
+- Chart editor page 2 uses top tabs (Chart Title | Data & Styling | Axes | Legend) with one always-mounted preview on the right, so switching tabs never remounts the chart; `ChartSettingsPanel` takes a `section` prop rather than being split.

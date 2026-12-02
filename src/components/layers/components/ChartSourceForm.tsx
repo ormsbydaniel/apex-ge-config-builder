@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useConfig } from '@/contexts/ConfigContext';
 import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
 import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
@@ -24,6 +25,14 @@ import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { fetchAndParseCSV } from '@/utils/csvParser';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
 import { resolveDataSourceInspectionAccess } from '@/utils/stacAssetFormat';
+
+const SOURCE_TYPE_LABELS: Record<string, string> = {
+  direct: 'CSV (direct URL)',
+  service: 'CSV (from service)',
+  pixelValues: 'Pixel values',
+  pixelTimeSeries: 'Pixel time series',
+  fieldValues: 'Field values',
+};
 
 // Resolve the readable COG URL for a dataset (STAC assets resolve in memory only, never saved)
 async function resolveCogUrl(source: DataSourceItem): Promise<string> {
@@ -112,6 +121,7 @@ export function ChartSourceForm({
   const [titleOpen, setTitleOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState('data');
   
   // Use chart editor state hook
   const {
@@ -767,21 +777,68 @@ export function ChartSourceForm({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
-          <CardDescription>
-            Configure the data source and chart settings.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <div>
-              <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
-                <ArrowLeft className="h-4 w-4 mr-1" /> Back to data sources
-              </Button>
+      <Card className="border-0 shadow-none">
+        <CardContent className="p-0 pt-2">
+          <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
+                  <ArrowLeft className="h-4 w-4 mr-1" /> Back to data sources
+                </Button>
+                <span className="text-sm font-medium truncate">
+                  {isEditing ? 'Edit chart' : 'Add chart'} · <span className="text-muted-foreground">{SOURCE_TYPE_LABELS[sourceType] ?? sourceType}</span>
+                </span>
+              </div>
+              <div className="flex gap-2 shrink-0">
+                <Button type="button" variant="outline" onClick={handleCancel}>
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  <Save className="h-4 w-4 mr-2" />
+                  {isEditing ? 'Update Chart' : 'Add Chart'}
+                </Button>
+              </div>
             </div>
 
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList>
+                <TabsTrigger value="title">Chart Title</TabsTrigger>
+                <TabsTrigger value="data">Data &amp; Styling</TabsTrigger>
+                <TabsTrigger value="axes">Axes</TabsTrigger>
+                <TabsTrigger value="legend">Legend</TabsTrigger>
+              </TabsList>
+
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,11fr)] gap-6 mt-4">
+                <div className="min-w-0">
+                  <TabsContent value="title" className="mt-0 space-y-4">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="chartTitle">Main Title (optional)</Label>
+                    <Input
+                      id="chartTitle"
+                      value={chartTitle}
+                      onChange={(e) => setChartTitle(e.target.value)}
+                      placeholder="Enter chart title"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Also used in drop down when multiple charts available
+                    </p>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="chartSubtitle">Sub-title (optional)</Label>
+                    <Input
+                      id="chartSubtitle"
+                      value={chartSubtitle}
+                      onChange={(e) => setChartSubtitle(e.target.value)}
+                      placeholder="Enter chart sub-title"
+                    />
+                  </div>
+                </div>
+                  </TabsContent>
+
+                  <TabsContent value="data" className="mt-0 space-y-6">
             {/* Service Selection */}
             {sourceType === 'service' && (
               <div className="space-y-4">
@@ -948,55 +1005,8 @@ export function ChartSourceForm({
                 )}
               </div>
             )}
-
-            {/* Chart Title (collapsible: main title, sub-title, source label) */}
-            <Collapsible open={titleOpen} onOpenChange={setTitleOpen}>
-              <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                {titleOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                <span className="font-medium">Chart Title(s)</span>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="pt-4 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="chartTitle">Main Title (optional)</Label>
-                    <Input
-                      id="chartTitle"
-                      value={chartTitle}
-                      onChange={(e) => setChartTitle(e.target.value)}
-                      placeholder="Enter chart title"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Also used in drop down when multiple charts available
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="chartSubtitle">Sub-title (optional)</Label>
-                    <Input
-                      id="chartSubtitle"
-                      value={chartSubtitle}
-                      onChange={(e) => setChartSubtitle(e.target.value)}
-                      placeholder="Enter chart sub-title"
-                    />
-                  </div>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-
-            {/* Chart Configuration Section - only show when URL is provided */}
-            {showConfig && (
-              <Collapsible open={configOpen} onOpenChange={setConfigOpen}>
-                <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                  {configOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="font-medium">Chart Data Configuration</span>
-                  {csvLoading && (
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
-                      <span className="h-3 w-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      Loading CSV...
-                    </span>
-                  )}
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-4 space-y-4">
+                    {showConfig && (
+                      <div className="space-y-4">
                   {isFieldValuesMode ? (
                     <>
                       <ChartTypeSelector
@@ -1220,31 +1230,38 @@ export function ChartSourceForm({
                       )}
                     </>
                   )}
-                </CollapsibleContent>
-              </Collapsible>
-            )}
+                      </div>
+                    )}
+                  </TabsContent>
 
-            {/* Chart Settings Section (axes + legend) - hidden for pie charts */}
-            {showConfig && displayType !== 'pie' && (
-              <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-                <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                  {settingsOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="font-medium">Legend and Axis Settings</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-4">
-                  <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} />
-                </CollapsibleContent>
-              </Collapsible>
-            )}
+                  <TabsContent value="axes" className="mt-0">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data &amp; Styling first.
+                      </p>
+                    ) : displayType === 'pie' ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Pie charts have no axes. Use Data &amp; Styling for slices, or Legend to position the key.
+                      </p>
+                    ) : (
+                      <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
+                    )}
+                  </TabsContent>
 
-            {/* Preview Section */}
-            {showPreview && (
-              <Collapsible open={previewOpen} onOpenChange={setPreviewOpen}>
-                <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                  {previewOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="font-medium">Preview</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-4">
+                  <TabsContent value="legend" className="mt-0">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data &amp; Styling first.
+                      </p>
+                    ) : (
+                      <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="legend" />
+                    )}
+                  </TabsContent>
+                </div>
+
+                <div className="min-w-0 lg:sticky lg:top-0 self-start space-y-2">
+                  <Label className="text-sm font-medium">Preview</Label>
+                  {showPreview ? (
                   <div className="border rounded-lg p-4 bg-background">
                     {sampleLoading && isPixelValuesReady ? (
                       <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
@@ -1284,21 +1301,14 @@ export function ChartSourceForm({
                       </>
                     )}
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
-            )}
-
-            {/* Actions */}
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={handleCancel}>
-                <X className="h-4 w-4 mr-2" />
-                Cancel
-              </Button>
-              <Button type="submit">
-                <Save className="h-4 w-4 mr-2" />
-                {isEditing ? 'Update Chart' : 'Add Chart'}
-              </Button>
-            </div>
+                  ) : (
+                    <div className="flex items-center justify-center h-64 border border-dashed rounded-lg text-sm text-muted-foreground text-center p-4">
+                      The preview appears once the data is set up in Data &amp; Styling.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Tabs>
           </form>
         </CardContent>
       </Card>
