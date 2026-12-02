@@ -56,9 +56,9 @@ export function CsvColumnPicker({ config, columns, numericColumns = [], onConfig
       <div className="space-y-2">
         <Label>X-axis column</Label>
         <Select value={typeof config.x === 'string' ? config.x : ''} onValueChange={setX}>
-          <SelectTrigger><SelectValue placeholder="Choose a column" /></SelectTrigger>
+          <SelectTrigger className="h-8 font-mono text-xs"><SelectValue placeholder="Choose a column" /></SelectTrigger>
           <SelectContent>
-            {cols.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+            {cols.map(c => <SelectItem key={c} value={c} className="font-mono text-xs">{c}</SelectItem>)}
           </SelectContent>
         </Select>
       </div>
@@ -69,13 +69,13 @@ export function CsvColumnPicker({ config, columns, numericColumns = [], onConfig
           {cols.filter(c => c !== config.x).map(c => {
             const on = traces.some(t => t.y === c);
             return (
-              <label key={c} className="flex items-center justify-between gap-3 px-3 py-2 text-sm cursor-pointer hover:bg-muted/50">
+              <label key={c} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs cursor-pointer hover:bg-muted/50">
                 <span className="font-mono truncate">{c}</span>
                 <span className="flex items-center gap-2 shrink-0">
                   {!numeric.has(c) && numericColumns.length > 0 && (
                     <span className="text-xs text-muted-foreground">not numeric</span>
                   )}
-                  <Switch checked={on} onCheckedChange={(v) => toggle(c, v)} aria-label={`Plot ${c}`} />
+                  <Switch checked={on} onCheckedChange={(v) => toggle(c, v)} aria-label={`Plot ${c}`} className="scale-75 origin-right" />
                 </span>
               </label>
             );
