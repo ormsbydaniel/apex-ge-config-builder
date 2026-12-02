@@ -2,46 +2,78 @@ import { ChartConfig } from '@/types/chart';
 import { hexToRgba, extractHexColor } from '@/utils/colorPalettes';
 
 export type ChartDisplayType = 'line' | 'area' | 'bar' | 'histogram' | 'pie' | 'donut';
-export type ChartSourceKind = 'direct' | 'service' | 'pixelValues' | 'pixelTimeSeries' | 'fieldValues';
 
-export interface ChartTypeRecipe {
-  id: ChartDisplayType;
+export type ChartSourceCard = 'csv' | 'pixelValues' | 'pixelTimeSeries' | 'fieldValues';
+export type CsvOrigin = 'direct' | 'service' | 'algorithmOutput';
+
+export interface ChartStyleOption { id: ChartDisplayType; label: string; available: boolean }
+
+export const CHART_STYLES: ChartStyleOption[] = [
+  { id: 'line', label: 'Line', available: true },
+  { id: 'area', label: 'Area', available: true },
+  { id: 'bar', label: 'Bar', available: true },
+  { id: 'pie', label: 'Pie', available: true },
+  { id: 'histogram', label: 'Histogram', available: false },
+  { id: 'donut', label: 'Donut', available: false },
+];
+
+export interface ChartSourceRecipe {
+  id: ChartSourceCard;
   label: string;
   description: string;
-  /** Data sources this chart type can be built from. */
-  sources: ChartSourceKind[];
+  /** Chart styles offered on page 2 for this source. */
+  styles: ChartDisplayType[];
   available: boolean;
 }
 
-export const SOURCE_BADGES: Record<ChartSourceKind, string> = {
-  direct: 'CSV',
-  service: 'Service',
-  pixelValues: 'Pixel values',
-  pixelTimeSeries: 'Time series',
-  fieldValues: 'Field values',
-};
+export interface CsvOriginRecipe { id: CsvOrigin; label: string; description: string; available: boolean }
 
-const XY_SOURCES: ChartSourceKind[] = ['direct', 'service', 'pixelValues', 'pixelTimeSeries'];
+const XY_STYLES: ChartDisplayType[] = ['line', 'area', 'bar', 'histogram'];
 
-/** Chart type cards shown on page 1 of the chart editor. New chart types are added here. */
-export const CHART_TYPE_RECIPES: ChartTypeRecipe[] = [
-  { id: 'line', label: 'Line', description: 'Trends and spectral signatures as connected lines.', sources: XY_SOURCES, available: true },
-  { id: 'area', label: 'Area', description: 'Lines with the area beneath filled, for volumes over time.', sources: XY_SOURCES, available: true },
-  { id: 'bar', label: 'Bar', description: 'Compare values across categories or bands.', sources: XY_SOURCES, available: true },
-  { id: 'pie', label: 'Pie', description: 'Share of each field value for a clicked feature.', sources: ['fieldValues'], available: true },
-  { id: 'histogram', label: 'Histogram', description: 'Distribution of values in bins.', sources: XY_SOURCES, available: false },
-  { id: 'donut', label: 'Donut', description: 'A pie with a hollow centre.', sources: ['fieldValues'], available: false },
+/** Data source cards shown on page 1 of the chart editor. New sources are added here. */
+export const CHART_SOURCE_RECIPES: ChartSourceRecipe[] = [
+  { id: 'csv', label: 'CSV', description: 'A chart from a table of values in a CSV file.', styles: XY_STYLES, available: true },
+  { id: 'pixelValues', label: 'Pixel values', description: 'Band values for a clicked pixel, such as a spectral signature.', styles: XY_STYLES, available: true },
+  { id: 'pixelTimeSeries', label: 'Time series', description: 'One band of a clicked pixel over time across COG datasets.', styles: XY_STYLES, available: true },
+  { id: 'fieldValues', label: 'Field values', description: 'Properties of a clicked vector feature.', styles: ['pie', 'donut'], available: true },
 ];
 
-export function getChartRecipe(id: ChartDisplayType): ChartTypeRecipe | undefined {
-  return CHART_TYPE_RECIPES.find((r) => r.id === id);
+export const CSV_ORIGIN_RECIPES: CsvOriginRecipe[] = [
+  { id: 'direct', label: 'Direct URL', description: 'Enter the URL of a CSV file.', available: true },
+  { id: 'service', label: 'URL from service', description: 'Pick a CSV from a configured service.', available: true },
+  { id: 'algorithmOutput', label: 'CSV algorithm output', description: 'Use a CSV produced by an algorithm.', available: false },
+];
+
+/** Editor source kinds; CSV splits into its origins. */
+export type ChartSourceKind = Exclude<CsvOrigin, 'algorithmOutput'> | Exclude<ChartSourceCard, 'csv'>;
+
+export function cardForSource(kind: ChartSourceKind): ChartSourceCard {
+  return kind === 'direct' || kind === 'service' ? 'csv' : kind;
 }
 
-/** Pick the data source a chart type needs, keeping the current one when it fits. */
-export function sourceForChartType(type: ChartDisplayType, current: ChartSourceKind): ChartSourceKind {
-  const recipe = getChartRecipe(type);
-  if (!recipe || recipe.sources.includes(current)) return current;
-  return recipe.sources[0];
+export function getSourceRecipe(kind: ChartSourceKind): ChartSourceRecipe | undefined {
+  return CHART_SOURCE_RECIPES.find((r) => r.id === cardForSource(kind));
+}
+
+export function stylesForSource(kind: ChartSourceKind): ChartStyleOption[] {
+  const allowed = getSourceRecipe(kind)?.styles ?? [];
+  return CHART_STYLES.filter((s) => allowed.includes(s.id));
+}
+
+/** Source kind of a saved chart, so Edit opens on the right card. */
+export function getSourceKind(config: ChartConfig): ChartSourceKind {
+  const t = config.sources?.[0]?.type;
+  if (t === 'pixelValues') return 'pixelValues';
+  if (t === 'pixelTimeSeries') return 'pixelTimeSeries';
+  if (t === 'inline') return 'fieldValues';
+  return 'direct';
+}
+
+/** Label for the modal title, e.g. "CSV · Direct URL". */
+export function sourceLabel(kind: ChartSourceKind): string {
+  const card = getSourceRecipe(kind)?.label ?? '';
+  const origin = CSV_ORIGIN_RECIPES.find((o) => o.id === kind);
+  return origin ? `${card} · ${origin.label}` : card;
 }
 
 export function getDisplayType(config: ChartConfig): ChartDisplayType {
