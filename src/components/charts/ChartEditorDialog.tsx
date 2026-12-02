@@ -1,4 +1,3 @@
-/** @deprecated Superseded by ChartEditorModal + ChartSourceForm (Dec 2026). Kept for reference only; not imported. */
 import React, { useState } from 'react';
 import { ChartConfig } from '@/types/chart';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
@@ -8,13 +7,13 @@ import { Label } from '@/components/ui/label';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
-import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
+import { PlotlyChartViewer } from './PlotlyChartViewer';
 import { ChartTypeSelector } from './ChartTypeSelector';
-import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
-import { TraceEditor } from '@/components/charts/TraceEditor';
-import { PieEditor } from '@/components/charts/PieEditor';
-import { HistogramEditor } from '@/components/charts/HistogramEditor';
-import { ChartSettingsPanel } from '@/components/charts/ChartSettingsPanel';
+import { QuickAddPanel } from './QuickAddPanel';
+import { TraceEditor } from './TraceEditor';
+import { PieEditor } from './PieEditor';
+import { HistogramEditor } from './HistogramEditor';
+import { ChartSettingsPanel } from './ChartSettingsPanel';
 
 interface ChartEditorDialogProps {
   open: boolean;

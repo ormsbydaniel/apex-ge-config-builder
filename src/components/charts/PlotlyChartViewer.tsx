@@ -1,5 +1,9 @@
 import React, { useMemo } from 'react';
-import Plot from 'react-plotly.js';
+import PlotImport from 'react-plotly.js';
+
+// react-plotly.js is CommonJS; depending on bundler interop it can arrive wrapped in { default }.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Plot = ((PlotImport as any)?.default ?? PlotImport) as typeof PlotImport;
 import { ChartConfig } from '@/types/chart';
 import { ParsedCSVData } from '@/utils/csvParser';
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -12,8 +13,7 @@ import { useConfig } from '@/contexts/ConfigContext';
 import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { useChartSourceChoice } from '@/components/charts/chartSourceContext';
-import { convertChartType, getDisplayType as getConfigDisplayType, getSourceKind, stylesForSource, type ChartDisplayType } from '@/utils/charts/chartTypeRecipes';
+import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
 import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { PieEditor } from '@/components/charts/PieEditor';
@@ -178,31 +178,6 @@ export function ChartSourceForm({
       };
     });
   }, [sourceType, setChartConfig]);
-
-  // Data source chosen on page 1 of the modal; the chart style is picked here on page 2.
-  const sourceChoice = useChartSourceChoice();
-  const chosenSource = sourceChoice?.chosenSource ?? null;
-  const reportedEditSourceRef = useRef(false);
-  useEffect(() => {
-    if (!sourceChoice || reportedEditSourceRef.current || !editingChart) return;
-    reportedEditSourceRef.current = true;
-    sourceChoice.setChosenSource(getSourceKind(editingChart));
-  }, [sourceChoice, editingChart]);
-  useEffect(() => {
-    if (chosenSource) setSourceType(chosenSource);
-  }, [chosenSource]);
-  useEffect(() => {
-    // Leaving Field values: turn the pie back into a line chart.
-    if (sourceType !== 'fieldValues') {
-      setChartConfig(prev => (getConfigDisplayType(prev) === 'pie' ? convertChartType(prev, 'line') : prev));
-    }
-  }, [sourceType, setChartConfig]);
-  const styleOptions = stylesForSource(sourceType);
-  const currentStyle = getConfigDisplayType(chartConfig);
-  const handleStylePick = (style: ChartDisplayType) => {
-    if (style === currentStyle) return;
-    setChartConfig(prev => convertChartType(prev, style));
-  };
 
   // Fetch COG header metadata to detect band count when source changes
   useEffect(() => {
@@ -687,33 +662,99 @@ export function ChartSourceForm({
 
   return (
     <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
+          <CardDescription>
+            Configure the data source and chart settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            <div className="grid gap-6 lg:grid-cols-2">
-            <div className="space-y-6 min-w-0">
-            {/* Chart style (data source is chosen on page 1) */}
-            <div className="space-y-2">
-              <Label className="text-base font-medium">Chart style</Label>
-              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Chart style">
-                {styleOptions.map((opt) => (
-                  <Button
-                    key={opt.id}
-                    type="button"
-                    size="sm"
-                    role="radio"
-                    aria-checked={currentStyle === opt.id}
-                    variant={currentStyle === opt.id ? 'default' : 'outline'}
-                    disabled={!opt.available}
-                    title={opt.available ? undefined : 'Coming soon'}
-                    onClick={() => handleStylePick(opt.id)}
-                  >
-                    {opt.label}
-                    {!opt.available && <span className="ml-1 text-[10px] opacity-70">soon</span>}
-                  </Button>
-                ))}
+            {/* Source Type Selection */}
+            <div className="space-y-4">
+              <Label className="text-base font-medium">Data Source</Label>
+              <div className="grid grid-cols-5 gap-4">
+                <button
+                  type="button"
+                  onClick={() => setSourceType('direct')}
+                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
+                    sourceType === 'direct'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <Globe className="h-5 w-5 mb-2 text-primary" />
+                  <div className="font-medium">Direct Connection</div>
+                  <div className="text-sm text-muted-foreground">
+                    Enter a URL to a CSV file
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSourceType('service')}
+                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
+                    sourceType === 'service'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <Database className="h-5 w-5 mb-2 text-primary" />
+                  <div className="font-medium">From Service</div>
+                  <div className="text-sm text-muted-foreground">
+                    Select from configured services
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSourceType('pixelValues')}
+                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
+                    sourceType === 'pixelValues'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <Activity className="h-5 w-5 mb-2 text-primary" />
+                  <div className="font-medium">Pixel Values</div>
+                  <div className="text-sm text-muted-foreground">
+                    Spectral signature from COG bands
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  disabled={!canUseTimeSeries}
+                  title={canUseTimeSeries ? undefined : 'Requires more than one COG dataset with timestamps on this layer'}
+                  onClick={() => setSourceType('pixelTimeSeries')}
+                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
+                    !canUseTimeSeries
+                      ? 'border-border opacity-50 cursor-not-allowed'
+                      : sourceType === 'pixelTimeSeries'
+                        ? 'border-primary bg-primary/5'
+                        : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <TrendingUp className="h-5 w-5 mb-2 text-primary" />
+                  <div className="font-medium">Pixel Time Series</div>
+                  <div className="text-sm text-muted-foreground">
+                    One band over time from a COG time series
+                  </div>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSourceType('fieldValues')}
+                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
+                    sourceType === 'fieldValues'
+                      ? 'border-primary bg-primary/5'
+                      : 'border-border hover:border-primary/50'
+                  }`}
+                >
+                  <ListTree className="h-5 w-5 mb-2 text-primary" />
+                  <div className="font-medium">Field Values</div>
+                  <div className="text-sm text-muted-foreground">
+                    Charts from vector data fields
+                  </div>
+                </button>
               </div>
-              {sourceType === 'pixelTimeSeries' && !canUseTimeSeries && (
-                <p className="text-sm text-muted-foreground">Time series charts need more than one COG dataset with timestamps on this layer.</p>
-              )}
             </div>
 
             {/* Service Selection */}
@@ -933,6 +974,11 @@ export function ChartSourceForm({
                 <CollapsibleContent className="pt-4 space-y-4">
                   {isFieldValuesMode ? (
                     <>
+                      <ChartTypeSelector
+                        config={chartConfig}
+                        onChange={setChartConfig}
+                        restrictToPie
+                      />
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -986,6 +1032,10 @@ export function ChartSourceForm({
                     </>
                   ) : isTimeSeriesReady ? (
                     <>
+                      <ChartTypeSelector
+                        config={chartConfig}
+                        onChange={setChartConfig}
+                      />
 
                       {chartConfig.traces && chartConfig.traces.length > 0 && (
                         <div className="space-y-3">
@@ -1030,6 +1080,10 @@ export function ChartSourceForm({
                   ) : isPixelValuesReady ? (
                     <>
                       {/* Simplified chart type selector for pixelValues - no pie/histogram */}
+                      <ChartTypeSelector
+                        config={chartConfig}
+                        onChange={setChartConfig}
+                      />
 
                       {/* Trace styling only - no column pickers needed */}
                       {chartConfig.traces && chartConfig.traces.length > 0 && (
@@ -1084,6 +1138,10 @@ export function ChartSourceForm({
                   ) : (
                     <>
                       {/* Chart Type Selector */}
+                      <ChartTypeSelector
+                        config={chartConfig}
+                        onChange={setChartConfig}
+                      />
 
                       {/* Conditional editors based on chart type */}
                       {displayType === 'pie' ? (
@@ -1154,13 +1212,6 @@ export function ChartSourceForm({
               </Collapsible>
             )}
 
-            </div>
-            <div className="min-w-0 lg:sticky lg:top-0 self-start space-y-2">
-            {!showPreview && (
-              <div className="border border-dashed rounded-lg h-64 flex items-center justify-center text-sm text-muted-foreground text-center px-6">
-                Choose a data source to see a live preview of the chart here.
-              </div>
-            )}
             {/* Preview Section */}
             {showPreview && (
               <Collapsible open={previewOpen} onOpenChange={setPreviewOpen}>
@@ -1212,11 +1263,8 @@ export function ChartSourceForm({
               </Collapsible>
             )}
 
-            </div>
-            </div>
-
             {/* Actions */}
-            <div className="flex justify-end gap-2 pt-4 border-t sticky bottom-0 bg-background pb-1">
+            <div className="flex justify-end gap-2 pt-4">
               <Button type="button" variant="outline" onClick={handleCancel}>
                 <X className="h-4 w-4 mr-2" />
                 Cancel
@@ -1227,6 +1275,8 @@ export function ChartSourceForm({
               </Button>
             </div>
           </form>
+        </CardContent>
+      </Card>
 
       {/* Service Selection Modal */}
       {selectedServiceForModal && (
