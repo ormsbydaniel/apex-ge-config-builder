@@ -778,8 +778,8 @@ export function ChartSourceForm({
   return (
     <>
       <Card className="border-0 shadow-none">
-        <CardContent className="p-0 pt-2">
-          <form onSubmit={handleSubmit} className="space-y-4">
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
@@ -788,16 +788,6 @@ export function ChartSourceForm({
                 <span className="text-sm font-medium truncate">
                   {isEditing ? 'Edit chart' : 'Add chart'} · <span className="text-muted-foreground">{SOURCE_TYPE_LABELS[sourceType] ?? sourceType}</span>
                 </span>
-              </div>
-              <div className="flex gap-2 shrink-0">
-                <Button type="button" variant="outline" onClick={handleCancel}>
-                  <X className="h-4 w-4 mr-2" />
-                  Cancel
-                </Button>
-                <Button type="submit">
-                  <Save className="h-4 w-4 mr-2" />
-                  {isEditing ? 'Update Chart' : 'Add Chart'}
-                </Button>
               </div>
             </div>
 
@@ -810,7 +800,7 @@ export function ChartSourceForm({
               </TabsList>
 
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,11fr)] gap-6 mt-4">
-                <div className="min-w-0">
+                <div className="min-w-0 pr-2">
                   <TabsContent value="title" className="mt-0 space-y-4">
                 <div className="grid grid-cols-1 gap-4">
                   <div className="space-y-2">
@@ -1309,6 +1299,17 @@ export function ChartSourceForm({
                 </div>
               </div>
             </Tabs>
+
+            <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button type="button" variant="outline" onClick={handleCancel}>
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  <Save className="h-4 w-4 mr-2" />
+                  {isEditing ? 'Update Chart' : 'Add Chart'}
+                </Button>
+            </div>
           </form>
         </CardContent>
       </Card>
