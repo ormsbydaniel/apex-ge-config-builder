@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Save, X, Database, Globe, ChevronDown, ChevronRight } from 'lucide-react';
+import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
 import { Service, LayerInfo } from '@/types/config';
 import { DataSourceItem } from '@/types/dataSource';
 import { ChartConfig, ChartSource, ChartTrace } from '@/types/chart';
@@ -72,6 +72,9 @@ export function ChartSourceForm({
           ? 'fieldValues'
           : 'direct'
   );
+  // Page 1 = data source cards, page 2 = editor. Editing an existing chart opens on page 2.
+  const [page, setPage] = useState<1 | 2>(editingChart ? 2 : 1);
+  const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
   const [timeSeriesBandIndex, setTimeSeriesBandIndex] = useState<number>(
     typeof editingChart?.sources?.[0]?.bandIndex === 'number'
       ? (editingChart.sources[0].bandIndex as number)
@@ -660,24 +663,21 @@ export function ChartSourceForm({
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const selectedTrace = chartConfig.traces?.[selectedTraceIndex];
 
-  return (
-    <>
-      <Card>
+  if (page === 1) {
+    return (
+      <Card className="border-0 shadow-none">
         <CardHeader>
           <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
-          <CardDescription>
-            Configure the data source and chart settings.
-          </CardDescription>
+          <CardDescription>Choose where the chart's data comes from.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+        <CardContent className="space-y-6">
             {/* Source Type Selection */}
             <div className="space-y-4">
               <Label className="text-base font-medium">Data Source</Label>
               <div className="grid grid-cols-5 gap-4">
                 <button
                   type="button"
-                  onClick={() => setSourceType('direct')}
+                  onClick={() => pickSource('direct')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     sourceType === 'direct'
                       ? 'border-primary bg-primary/5'
@@ -692,7 +692,7 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSourceType('service')}
+                  onClick={() => pickSource('service')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     sourceType === 'service'
                       ? 'border-primary bg-primary/5'
@@ -707,7 +707,7 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSourceType('pixelValues')}
+                  onClick={() => pickSource('pixelValues')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     sourceType === 'pixelValues'
                       ? 'border-primary bg-primary/5'
@@ -724,7 +724,7 @@ export function ChartSourceForm({
                   type="button"
                   disabled={!canUseTimeSeries}
                   title={canUseTimeSeries ? undefined : 'Requires more than one COG dataset with timestamps on this layer'}
-                  onClick={() => setSourceType('pixelTimeSeries')}
+                  onClick={() => pickSource('pixelTimeSeries')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     !canUseTimeSeries
                       ? 'border-border opacity-50 cursor-not-allowed'
@@ -741,7 +741,7 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSourceType('fieldValues')}
+                  onClick={() => pickSource('fieldValues')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     sourceType === 'fieldValues'
                       ? 'border-primary bg-primary/5'
@@ -755,6 +755,31 @@ export function ChartSourceForm({
                   </div>
                 </button>
               </div>
+            </div>
+
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card>
+        <CardHeader>
+          <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
+          <CardDescription>
+            Configure the data source and chart settings.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div>
+              <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
+                <ArrowLeft className="h-4 w-4 mr-1" /> Back to data sources
+              </Button>
             </div>
 
             {/* Service Selection */}
