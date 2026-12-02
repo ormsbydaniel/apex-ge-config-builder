@@ -1,1 +1,2 @@
 - LocationPickerMap.tsx: old wizard mini-map, replaced by StartLocationControls.
+- `ChartEditorDialog.tsx` — unused standalone chart dialog, superseded by `src/components/charts/ChartEditorModal.tsx` wrapping `ChartSourceForm`.

@@ -89,3 +89,9 @@
 
 - [x] Basemap Gallery (xyzservices) in Base Layers section
 - [ ] Geospatial Explorer Apps: AI prompt engine (Build with AI) — next step
+
+# Chart editor modal
+
+- [x] Phase 1: chart add/edit opens in a landscape modal over the layer list (settings left, preview right).
+- [ ] Phase 2: chart type registry, ready for a new type (type not yet chosen).
+- [ ] Phase 3: charts on algorithms from result outputs (waits on how outputs are described and viewer support).

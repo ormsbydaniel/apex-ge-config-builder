@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -662,15 +661,9 @@ export function ChartSourceForm({
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
-          <CardDescription>
-            Configure the data source and chart settings.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="grid gap-6 lg:grid-cols-2">
+            <div className="space-y-6 min-w-0">
             {/* Source Type Selection */}
             <div className="space-y-4">
               <Label className="text-base font-medium">Data Source</Label>
@@ -1212,6 +1205,13 @@ export function ChartSourceForm({
               </Collapsible>
             )}
 
+            </div>
+            <div className="min-w-0 lg:sticky lg:top-0 self-start space-y-2">
+            {!showPreview && (
+              <div className="border border-dashed rounded-lg h-64 flex items-center justify-center text-sm text-muted-foreground text-center px-6">
+                Choose a data source to see a live preview of the chart here.
+              </div>
+            )}
             {/* Preview Section */}
             {showPreview && (
               <Collapsible open={previewOpen} onOpenChange={setPreviewOpen}>
@@ -1263,8 +1263,11 @@ export function ChartSourceForm({
               </Collapsible>
             )}
 
+            </div>
+            </div>
+
             {/* Actions */}
-            <div className="flex justify-end gap-2 pt-4">
+            <div className="flex justify-end gap-2 pt-4 border-t sticky bottom-0 bg-background pb-1">
               <Button type="button" variant="outline" onClick={handleCancel}>
                 <X className="h-4 w-4 mr-2" />
                 Cancel
@@ -1275,8 +1278,6 @@ export function ChartSourceForm({
               </Button>
             </div>
           </form>
-        </CardContent>
-      </Card>
 
       {/* Service Selection Modal */}
       {selectedServiceForModal && (

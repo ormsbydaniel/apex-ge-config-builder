@@ -1,6 +1,7 @@
 
 import React from 'react';
 import { DataSource, LayerType, Service } from '@/types/config';
+import { ChartEditorModal } from '@/components/charts/ChartEditorModal';
 import LayerFormHandler from './LayerFormHandler';
 import LayersMainContent from './LayersMainContent';
 
@@ -140,7 +141,7 @@ const LayersTabCore = ({
   };
 
   // Show form if we're in form mode
-  if (showLayerForm || (layersLogic && layersLogic.showDataSourceForm) || (layersLogic && layersLogic.showConstraintForm) || (layersLogic && layersLogic.showChartForm)) {
+  if (showLayerForm || (layersLogic && layersLogic.showDataSourceForm) || (layersLogic && layersLogic.showConstraintForm)) {
     return (
       <LayerFormHandler
         showLayerForm={showLayerForm}
@@ -182,8 +183,11 @@ const LayersTabCore = ({
     );
   }
 
-  // Show main content
+  const chartFormOpen = !!layersLogic?.showChartForm;
+
+  // Show main content; the chart editor opens as a modal above it
   return (
+    <>
     <LayersMainContent
       addExclusivitySet={addExclusivitySet}
       removeExclusivitySet={removeExclusivitySet}
@@ -195,6 +199,48 @@ const LayersTabCore = ({
       onExpansionStateChange={onExpansionStateChange}
       navigationState={navigationState}
     />
+    <ChartEditorModal
+      open={chartFormOpen}
+      isEditing={layersLogic?.editingChartIndex != null}
+      onCancel={layersLogic?.handleCancelChart || (() => {})}
+    >
+      <LayerFormHandler
+        showLayerForm={false}
+        showDataSourceForm={false}
+        showConstraintForm={false}
+        showChartForm={chartFormOpen}
+        selectedLayerType={null}
+        selectedLayerIndex={layersLogic?.selectedLayerIndex ?? null}
+        interfaceGroups={config.interfaceGroups}
+        services={config.services}
+        editingLayerIndex={null}
+        config={config}
+        isAddingStatistics={false}
+        isAddingConstraint={false}
+        editingConstraintIndex={null}
+        editingConstraintLayerIndex={null}
+        editingDataSourceIndex={null}
+        editingDataSourceLayerIndex={null}
+        editingChartIndex={layersLogic?.editingChartIndex ?? null}
+        editingChartLayerIndex={layersLogic?.editingChartLayerIndex ?? null}
+        onSelectType={handleLayerTypeSelect}
+        onImportLayer={onImportLayer}
+        onLayerSaved={handleLayerSaved}
+        onLayerFormCancel={handleLayerFormCancel}
+        onDataSourceAdded={() => {}}
+        onStatisticsLayerAdded={() => {}}
+        onConstraintSourceAdded={() => {}}
+        onUpdateConstraintSource={() => {}}
+        onUpdateDataSource={() => {}}
+        onChartAdded={layersLogic?.handleChartAdded || (() => {})}
+        onUpdateChart={layersLogic?.handleUpdateChart || (() => {})}
+        onDataSourceCancel={() => {}}
+        onConstraintFormCancel={() => {}}
+        onChartFormCancel={layersLogic?.handleCancelChart || (() => {})}
+        onAddService={addService}
+      />
+    </ChartEditorModal>
+    </>
   );
 };
 
