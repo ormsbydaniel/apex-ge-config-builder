@@ -57,7 +57,7 @@ export function ChartSettingsPanel({ config, onChange, section = 'all' }: ChartS
   const showLegend = section !== 'axes';
   const gridCols = section === 'legend' || isPie
     ? 'grid-cols-1'
-    : section === 'axes' ? 'grid-cols-[1fr_auto_1fr]' : 'grid-cols-[1fr_auto_1fr_auto_1fr]';
+    : section === 'axes' ? 'grid-cols-1' : 'grid-cols-[1fr_auto_1fr_auto_1fr]';
 
   return (
     <div className={`grid ${gridCols} gap-3 pt-2`}>
@@ -136,7 +136,7 @@ export function ChartSettingsPanel({ config, onChange, section = 'all' }: ChartS
         </div>
       </div>
 
-      <div className="w-px bg-border" />
+      <div className={section === 'axes' ? 'h-px bg-border my-1' : 'w-px bg-border'} />
 
       {/* Y-Axis */}
       <div className="space-y-1.5">

@@ -812,7 +812,7 @@ export function ChartSourceForm({
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,11fr)] gap-6 mt-4">
                 <div className="min-w-0">
                   <TabsContent value="title" className="mt-0 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   <div className="space-y-2">
                     <Label htmlFor="chartTitle">Main Title (optional)</Label>
                     <Input
