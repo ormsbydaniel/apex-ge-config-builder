@@ -15,7 +15,7 @@ import { ServiceCardList } from './ServiceCardList';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
-import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
+import { CsvColumnPicker } from '@/components/charts/CsvColumnPicker';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
@@ -791,7 +791,8 @@ export function ChartSourceForm({
             <Tabs value={activeTab} onValueChange={setActiveTab}>
               <TabsList>
                 <TabsTrigger value="title">Chart Title</TabsTrigger>
-                <TabsTrigger value="data">Data &amp; Styling</TabsTrigger>
+                <TabsTrigger value="data">Data Sources</TabsTrigger>
+                <TabsTrigger value="styling">Styling</TabsTrigger>
                 <TabsTrigger value="axes">Axes</TabsTrigger>
                 <TabsTrigger value="legend">Legend</TabsTrigger>
               </TabsList>
@@ -992,15 +993,9 @@ export function ChartSourceForm({
                 )}
               </div>
             )}
-                    {showConfig && (
+                    {showConfig && !isTimeSeriesReady && !isPixelValuesReady && (
                       <div className="space-y-4">
                   {isFieldValuesMode ? (
-                    <>
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                        restrictToPie
-                      />
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -1051,8 +1046,48 @@ export function ChartSourceForm({
                           </div>
                         )}
                       </div>
-                    </>
-                  ) : isTimeSeriesReady ? (
+                  ) : csvLoading ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                      <span className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
+                      <span className="text-sm">Fetching CSV data...</span>
+                    </div>
+                  ) : availableColumns.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
+                      <span className="text-sm">No columns found. Please check the CSV URL.</span>
+                    </div>
+                  ) : displayType === 'pie' ? (
+                    <PieEditor
+                      config={chartConfig}
+                      columns={availableColumns}
+                      numericColumns={numericColumns}
+                      onConfigChange={setChartConfig}
+                    />
+                  ) : displayType === 'histogram' ? (
+                    <HistogramEditor
+                      config={chartConfig}
+                      numericColumns={numericColumns}
+                      onConfigChange={setChartConfig}
+                    />
+                  ) : (
+                    <CsvColumnPicker
+                      config={chartConfig}
+                      columns={availableColumns}
+                      numericColumns={numericColumns}
+                      onConfigChange={setChartConfig}
+                    />
+                  )}
+                      </div>
+                    )}
+                  </TabsContent>
+
+                  <TabsContent value="styling" className="mt-0 space-y-4">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data Sources first.
+                      </p>
+                    ) : isFieldValuesMode ? (
+                      <ChartTypeSelector config={chartConfig} onChange={setChartConfig} restrictToPie />
+                    ) : isTimeSeriesReady ? (
                     <>
                       <ChartTypeSelector
                         config={chartConfig}
@@ -1099,7 +1134,7 @@ export function ChartSourceForm({
                         />
                       )}
                     </>
-                  ) : isPixelValuesReady ? (
+                    ) : isPixelValuesReady ? (
                     <>
                       {/* Simplified chart type selector for pixelValues - no pie/histogram */}
                       <ChartTypeSelector
@@ -1148,87 +1183,63 @@ export function ChartSourceForm({
                         />
                       )}
                     </>
-                  ) : csvLoading ? (
-                    <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                      <span className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
-                      <span className="text-sm">Fetching CSV data...</span>
-                    </div>
-                  ) : availableColumns.length === 0 ? (
-                    <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
-                      <span className="text-sm">No columns found. Please check the CSV URL.</span>
-                    </div>
-                  ) : (
-                    <>
-                      {/* Chart Type Selector */}
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                      />
-
-                      {/* Conditional editors based on chart type */}
-                      {displayType === 'pie' ? (
-                        <PieEditor
-                          config={chartConfig}
+                    ) : (
+                      <>
+                        <ChartTypeSelector config={chartConfig} onChange={setChartConfig} />
+                        {displayType !== 'pie' && displayType !== 'histogram' && (
+                          (chartConfig.traces?.length ?? 0) === 0 ? (
+                            <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                              Switch on at least one column in Data Sources to style it here.
+                            </p>
+                          ) : (
+                            <div className="space-y-3">
+                              <Label className="text-sm font-medium">Plotted columns</Label>
+                              <div className="border rounded-md divide-y">
+                                {chartConfig.traces!.map((trace, i) => (
+                                  <button
+                                    key={i}
+                                    type="button"
+                                    onClick={() => setSelectedTraceIndex(i)}
+                                    className={`flex w-full items-center gap-2 px-3 py-2 text-sm text-left hover:bg-muted/50 ${selectedTraceIndex === i ? 'bg-muted' : ''}`}
+                                  >
+                                    <span className="h-3 w-3 rounded-full border shrink-0" style={{ backgroundColor: trace.line?.color || trace.marker?.color as string | undefined }} />
+                                    <span className="truncate">{trace.name || trace.y || `Trace ${i + 1}`}</span>
+                                  </button>
+                                ))}
+                              </div>
+                              {selectedTrace && selectedTraceIndex !== null && (
+                        <TraceEditor
+                          trace={selectedTrace}
+                          traceIndex={selectedTraceIndex}
                           columns={availableColumns}
-                          numericColumns={numericColumns}
-                          onConfigChange={setChartConfig}
+                          onUpdate={(updatedTrace) => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces[selectedTraceIndex] = updatedTrace;
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                          }}
+                          onRemove={() => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces.splice(selectedTraceIndex, 1);
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                            setSelectedTraceIndex(null);
+                          }}
                         />
-                      ) : displayType === 'histogram' ? (
-                        <HistogramEditor
-                          config={chartConfig}
-                          numericColumns={numericColumns}
-                          onConfigChange={setChartConfig}
-                        />
-                      ) : (
-                        <div className="flex gap-4">
-                          {/* Quick Add Panel for X/Y selection */}
-                          <div className="w-[40%]">
-                            <QuickAddPanel
-                              config={chartConfig}
-                              columns={availableColumns}
-                              selectedTraceIndex={selectedTraceIndex}
-                              onConfigChange={setChartConfig}
-                              onSelectTrace={setSelectedTraceIndex}
-                            />
-                          </div>
-
-                          {/* Trace Editor */}
-                          {selectedTrace && selectedTraceIndex !== null && (
-                            <div className="w-[60%]">
-                              <TraceEditor
-                                trace={selectedTrace}
-                                traceIndex={selectedTraceIndex}
-                                columns={availableColumns}
-                                onUpdate={(updatedTrace) => {
-                                  const newTraces = [...(chartConfig.traces || [])];
-                                  newTraces[selectedTraceIndex] = updatedTrace;
-                                  setChartConfig({ ...chartConfig, traces: newTraces });
-                                }}
-                                onRemove={() => {
-                                  const newTraces = [...(chartConfig.traces || [])];
-                                  newTraces.splice(selectedTraceIndex, 1);
-                                  setChartConfig({ ...chartConfig, traces: newTraces });
-                                  setSelectedTraceIndex(null);
-                                }}
-                              />
+                              )}
                             </div>
-                          )}
-                        </div>
-                      )}
-                    </>
-                  )}
-                      </div>
+                          )
+                        )}
+                      </>
                     )}
                   </TabsContent>
 
                   <TabsContent value="axes" className="mt-0">
                     {!showConfig ? (
                       <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
-                        Set up the data in Data &amp; Styling first.
+                        Set up the data in Data Sources first.
                       </p>
                     ) : displayType === 'pie' ? (
                       <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
-                        Pie charts have no axes. Use Data &amp; Styling for slices, or Legend to position the key.
+                        Pie charts have no axes. Use Data Sources for slices, or Legend to position the key.
                       </p>
                     ) : (
                       <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
@@ -1238,7 +1249,7 @@ export function ChartSourceForm({
                   <TabsContent value="legend" className="mt-0">
                     {!showConfig ? (
                       <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
-                        Set up the data in Data &amp; Styling first.
+                        Set up the data in Data Sources first.
                       </p>
                     ) : (
                       <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="legend" />
@@ -1290,7 +1301,7 @@ export function ChartSourceForm({
                   </div>
                   ) : (
                     <div className="flex items-center justify-center h-64 border border-dashed rounded-lg text-sm text-muted-foreground text-center p-4">
-                      The preview appears once the data is set up in Data &amp; Styling.
+                      The preview appears once the data is set up in Data Sources.
                     </div>
                   )}
                 </div>
