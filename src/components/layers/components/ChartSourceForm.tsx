@@ -12,7 +12,8 @@ import { useConfig } from '@/contexts/ConfigContext';
 import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
-import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
+import { useChartTypeChoice } from '@/components/charts/chartTypeContext';
+import { convertChartType, getDisplayType as getConfigDisplayType, sourceForChartType, getChartRecipe } from '@/utils/charts/chartTypeRecipes';
 import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { PieEditor } from '@/components/charts/PieEditor';
@@ -177,6 +178,27 @@ export function ChartSourceForm({
       };
     });
   }, [sourceType, setChartConfig]);
+
+  // Chart type chosen on page 1 of the modal: convert the config and pick a compatible source.
+  const typeChoice = useChartTypeChoice();
+  const chosenType = typeChoice?.chosenType ?? null;
+  const reportedEditTypeRef = useRef(false);
+  useEffect(() => {
+    if (!typeChoice || reportedEditTypeRef.current || !editingChart) return;
+    reportedEditTypeRef.current = true;
+    typeChoice.setChosenType(getConfigDisplayType(editingChart));
+  }, [typeChoice, editingChart]);
+  useEffect(() => {
+    if (!chosenType) return;
+    setSourceType(prev => sourceForChartType(chosenType, prev));
+    if (chosenType !== 'pie') {
+      setChartConfig(prev => (getConfigDisplayType(prev) === chosenType ? prev : convertChartType(prev, chosenType)));
+    }
+  }, [chosenType, setChartConfig]);
+  const isSourceAllowed = (kind: typeof sourceType) => {
+    const recipe = chosenType ? getChartRecipe(chosenType) : undefined;
+    return !recipe || recipe.sources.includes(kind);
+  };
 
   // Fetch COG header metadata to detect band count when source changes
   useEffect(() => {
@@ -670,9 +692,13 @@ export function ChartSourceForm({
               <div className="grid grid-cols-5 gap-4">
                 <button
                   type="button"
+                  disabled={!isSourceAllowed('direct')}
+                  title={isSourceAllowed('direct') ? undefined : 'Not available for this chart type'}
                   onClick={() => setSourceType('direct')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'direct'
+                    !isSourceAllowed('direct')
+                      ? 'border-border opacity-50 cursor-not-allowed'
+                      : sourceType === 'direct'
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary/50'
                   }`}
@@ -685,9 +711,13 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
+                  disabled={!isSourceAllowed('service')}
+                  title={isSourceAllowed('service') ? undefined : 'Not available for this chart type'}
                   onClick={() => setSourceType('service')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'service'
+                    !isSourceAllowed('service')
+                      ? 'border-border opacity-50 cursor-not-allowed'
+                      : sourceType === 'service'
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary/50'
                   }`}
@@ -700,9 +730,13 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
+                  disabled={!isSourceAllowed('pixelValues')}
+                  title={isSourceAllowed('pixelValues') ? undefined : 'Not available for this chart type'}
                   onClick={() => setSourceType('pixelValues')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'pixelValues'
+                    !isSourceAllowed('pixelValues')
+                      ? 'border-border opacity-50 cursor-not-allowed'
+                      : sourceType === 'pixelValues'
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary/50'
                   }`}
@@ -715,11 +749,11 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
-                  disabled={!canUseTimeSeries}
+                  disabled={!canUseTimeSeries || !isSourceAllowed('pixelTimeSeries')}
                   title={canUseTimeSeries ? undefined : 'Requires more than one COG dataset with timestamps on this layer'}
                   onClick={() => setSourceType('pixelTimeSeries')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    !canUseTimeSeries
+                    !canUseTimeSeries || !isSourceAllowed('pixelTimeSeries')
                       ? 'border-border opacity-50 cursor-not-allowed'
                       : sourceType === 'pixelTimeSeries'
                         ? 'border-primary bg-primary/5'
@@ -734,9 +768,13 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
+                  disabled={!isSourceAllowed('fieldValues')}
+                  title={isSourceAllowed('fieldValues') ? undefined : 'Not available for this chart type'}
                   onClick={() => setSourceType('fieldValues')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'fieldValues'
+                    !isSourceAllowed('fieldValues')
+                      ? 'border-border opacity-50 cursor-not-allowed'
+                      : sourceType === 'fieldValues'
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary/50'
                   }`}
@@ -967,11 +1005,6 @@ export function ChartSourceForm({
                 <CollapsibleContent className="pt-4 space-y-4">
                   {isFieldValuesMode ? (
                     <>
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                        restrictToPie
-                      />
                       <div className="space-y-3">
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-2">
@@ -1025,10 +1058,6 @@ export function ChartSourceForm({
                     </>
                   ) : isTimeSeriesReady ? (
                     <>
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                      />
 
                       {chartConfig.traces && chartConfig.traces.length > 0 && (
                         <div className="space-y-3">
@@ -1073,10 +1102,6 @@ export function ChartSourceForm({
                   ) : isPixelValuesReady ? (
                     <>
                       {/* Simplified chart type selector for pixelValues - no pie/histogram */}
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                      />
 
                       {/* Trace styling only - no column pickers needed */}
                       {chartConfig.traces && chartConfig.traces.length > 0 && (
@@ -1131,10 +1156,6 @@ export function ChartSourceForm({
                   ) : (
                     <>
                       {/* Chart Type Selector */}
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                      />
 
                       {/* Conditional editors based on chart type */}
                       {displayType === 'pie' ? (

@@ -1,3 +1,4 @@
+/** @deprecated Replaced by the chart type cards on page 1 of ChartEditorModal (ChartTypeGallery). */
 import React from 'react';
 import { ChartConfig, ChartTrace } from '@/types/chart';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';

@@ -9,7 +9,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChevronDown, ChevronRight, Loader2 } from 'lucide-react';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
-import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
+import { ChartTypeSelector } from './ChartTypeSelector';
 import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { PieEditor } from '@/components/charts/PieEditor';

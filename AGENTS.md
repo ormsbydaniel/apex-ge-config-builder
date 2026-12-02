@@ -19,3 +19,4 @@
 - Builder owns the Keycloak session; the embedded explorer receives tokens only via the auth bridge in `src/hooks/useViewerAuthBridge.ts`; tokens stay in memory.
 - Builder drafts are autosaved only through `src/utils/draftStorage.ts` and restored with `RESTORE_DRAFT`, never `LOAD_CONFIG`, so unsaved state survives reloads and redirects, and new config fields are added to the persisted envelope in one place.
 - Chart add/edit opens `ChartEditorModal` (children = `ChartSourceForm`) over the layer list, not a page-level form branch, so the same modal can host algorithm charts later.
+- The chart editor modal has two pages: chart type cards (`ChartTypeGallery`, data in `src/utils/charts/chartTypeRecipes.ts`) then the editor; the picked type reaches the form via `chartTypeContext`, so new chart types are added in one recipe list.
