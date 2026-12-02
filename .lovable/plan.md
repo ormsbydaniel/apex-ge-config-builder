@@ -1,19 +1,22 @@
-# Chart editor: stabilise before continuing
+# Charts: revert to the full-page tab, then re-plan the pop-up
 
-## What the crash is
-The preview error is "Element type is invalid ... Check the render method of `PlotlyChartViewer`". `src/components/charts/PlotlyChartViewer.tsx` was not changed by the pop-up work; it imports `react-plotly.js` as a default import, which arrives as a module object rather than a component (a CommonJS interop problem, most likely surfaced by the recent Plotly dependency update). Reverting to the full-page tab would keep the same chart preview and so would not fix this crash.
+## Step 1 — Revert
+Put every chart file back exactly as it was at commit 67643bec, before the pop-up work, so the Charts tab is the original full-page form again. Remove the files the pop-up added (the modal, data source cards, recipe list and their tests). Saved charts are unaffected, because their format never changed.
 
-## Recommendation: keep the pop-up, fix and check it (no revert)
-1. Fix the chart preview import so it works whether the library arrives as a component or as `{ default }`. Confirm loading an existing chart no longer crashes.
-2. Parity audit: compare the pre-pop-up chart form (commit 67643bec) with the current editor, field by field — CSV URL and columns, X/Y quick add, trace styling, pixel values, time series, field values/pie, titles/axes, validation and saving. Write the result as a checklist in the plan.
-3. Restore anything missing in the editor page, reusing the original form sections rather than rewritten ones.
-4. Add focused tests: an existing chart opens on page 2 with all its values, and saving unchanged produces identical JSON.
-5. Then you test in the browser before Phase 2 (new chart type) or Phase 3 (algorithm charts) start.
+## Step 2 — Fix the existing crash
+The "Element type is invalid … PlotlyChartViewer" error comes from the chart preview, which the pop-up work never changed, so reverting alone won't remove it. Make the chart preview import work whether the Plotly library arrives as a component or wrapped in `{ default }`. Then confirm an existing chart opens without crashing on the original tab.
 
-## Alternative: revert and re-plan
-Restore the chart files to commit 67643bec (the full-page tab), keep the crash fix from step 1, and write a new, more detailed plan for the pop-up before building again. Costs the work done so far; the history view can also do this.
+## Step 3 — Write down what the original form does
+Write a feature inventory of the original chart form: each data source (CSV, Pixel values, Time series, Field values), CSV columns and X/Y quick add, trace styling, titles/axes, validation, preview behaviour and saving. This checklist becomes what the new pop-up must match.
+
+## Step 4 — New pop-up plan (written for your review, not built)
+Using the inventory, write a phased plan in which each phase keeps every feature on the checklist:
+- Page 1: data source cards (CSV → Direct URL / URL from service / CSV algorithm output; Pixel values; Time series; Field values).
+- Page 2: the original form's sections moved over unchanged first; chart style (line/area/bar/pie) chosen there.
+- Edit opens on page 2; "← Back to data sources".
+- Tests: an existing chart opens with all its values, and saving without changes produces identical JSON.
+- Later phases: new chart type, algorithm result charts.
 
 ## Technical details
-- Import fix: `import PlotImport from 'react-plotly.js'; const Plot = (PlotImport as any).default ?? PlotImport;`
-- Also check `src/utils/deprecated/ChartEditorDialog.tsx` for the same import.
-- Saved chart format unchanged in either path.
+- Revert with `git restore --source=67643bec` on the chart paths changed since then; delete files added since; update AGENTS.md to drop the two ChartEditorModal / ChartTypeGallery rules until the new plan lands.
+- Import fix in `src/components/charts/PlotlyChartViewer.tsx` (and the deprecated ChartEditorDialog): `const Plot = (PlotImport as any).default ?? PlotImport;`
