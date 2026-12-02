@@ -1116,6 +1116,7 @@ export function ChartSourceForm({
 
                       {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
+                          hideLegendToggle
                           trace={selectedTrace}
                           traceIndex={selectedTraceIndex}
                           columns={timeSeriesDates}
@@ -1165,6 +1166,7 @@ export function ChartSourceForm({
 
                       {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
+                          hideLegendToggle
                           trace={selectedTrace}
                           traceIndex={selectedTraceIndex}
                           columns={bandLabels}
@@ -1209,6 +1211,7 @@ export function ChartSourceForm({
                               </div>
                               {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
+                          hideLegendToggle
                           trace={selectedTrace}
                           traceIndex={selectedTraceIndex}
                           columns={availableColumns}

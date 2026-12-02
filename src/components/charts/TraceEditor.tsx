@@ -18,9 +18,11 @@ interface TraceEditorProps {
   onUpdate: (trace: ChartTrace) => void;
   onRemove: () => void;
   hideYColumn?: boolean;
+  /** Hide the legend toggle (legend visibility is set in the Legend tab). */
+  hideLegendToggle?: boolean;
 }
 
-export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn }: TraceEditorProps) {
+export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn, hideLegendToggle }: TraceEditorProps) {
   const hasLines = trace.mode?.includes('lines') ?? true;
   const hasMarkers = trace.mode?.includes('markers') ?? false;
   const hasFill = trace.fill && trace.fill !== 'none';
@@ -102,16 +104,16 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
           </div>
         )}
 
-        <div className="flex items-center gap-1 pt-4">
+        {!hideLegendToggle && <div className="flex items-center gap-1 pt-4">
           <Switch
             checked={trace.showlegend !== false}
             onCheckedChange={(showlegend) => onUpdate({ ...trace, showlegend })}
             className="scale-75"
           />
           <span className="text-xs text-muted-foreground">Legend</span>
-        </div>
+        </div>}
 
-        {trace.showlegend !== false && (
+        {(hideLegendToggle || trace.showlegend !== false) && (
           <div>
             <Label className="text-xs">Label</Label>
             <Input

@@ -225,6 +225,31 @@ export function ChartSettingsPanel({ config, onChange, section = 'all' }: ChartS
             </div>
           </>
         )}
+        {section === 'legend' && config.layout?.showlegend !== false && (config.traces?.length ?? 0) > 0 && !isPie && (
+          <div className="space-y-1.5 pt-3">
+            <Label className="text-xs font-medium">Series shown in legend</Label>
+            <div className="border rounded-md divide-y">
+              {config.traces!.map((trace, i) => (
+                <label key={i} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs cursor-pointer hover:bg-muted/50">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="h-2.5 w-2.5 rounded-full border shrink-0" style={{ backgroundColor: (trace.line?.color || trace.marker?.color) as string | undefined }} />
+                    <span className="truncate">{trace.name || trace.y || `Series ${i + 1}`}</span>
+                  </span>
+                  <Switch
+                    checked={trace.showlegend !== false}
+                    onCheckedChange={(showlegend) => {
+                      const traces = [...(config.traces || [])];
+                      traces[i] = { ...trace, showlegend };
+                      onChange({ ...config, traces });
+                    }}
+                    className="scale-75 origin-right"
+                    aria-label={`Show ${trace.name || trace.y || `series ${i + 1}`} in legend`}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
       </div>}
     </div>
   );
