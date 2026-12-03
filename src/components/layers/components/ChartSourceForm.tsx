@@ -12,6 +12,7 @@ import { useToast } from '@/hooks/use-toast';
 import { useConfig } from '@/contexts/ConfigContext';
 import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
+import { Dialog as ServicePickerDialog, DialogContent as ServicePickerContent, DialogHeader as ServicePickerHeader, DialogTitle as ServicePickerTitle, DialogDescription as ServicePickerDescription } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
@@ -360,7 +361,10 @@ export function ChartSourceForm({
     }
   }, [directUrl, chartTitle, chartLabel, chartConfig, inlineFields, sourceType, dispatch]);
 
+  const [servicePickerOpen, setServicePickerOpen] = useState(false);
+
   const handleServiceSelect = (service: Service) => {
+    setServicePickerOpen(false);
     setSelectedServiceForModal(service);
     setShowServiceModal(true);
   };
@@ -826,7 +830,10 @@ export function ChartSourceForm({
                       type="button"
                       role="radio"
                       aria-checked={sourceType === value}
-                      onClick={() => setSourceType(value)}
+                      onClick={() => {
+                        setSourceType(value);
+                        if (value === 'service') setServicePickerOpen(true);
+                      }}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${
                         sourceType === value
                           ? 'bg-background shadow-sm font-medium text-foreground'
@@ -840,26 +847,16 @@ export function ChartSourceForm({
                 </div>
                 <p className="text-xs text-muted-foreground">
                   {sourceType === 'service'
-                    ? 'Pick a configured service to fill in the CSV URL below.'
+                    ? 'Browse a configured service to fill in the CSV URL below.'
                     : 'Enter the URL of your CSV file below.'}
                 </p>
               </div>
             )}
-            {/* Service Selection */}
             {sourceType === 'service' && (
-              <div className="space-y-4">
-                <Label>Select a Service</Label>
-                {services.length > 0 ? (
-                  <ServiceCardList
-                    services={services}
-                    onServiceSelect={handleServiceSelect}
-                  />
-                ) : (
-                  <div className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
-                    No services configured. Add a service in the Services menu.
-                  </div>
-                )}
-              </div>
+              <Button type="button" variant="outline" size="sm" onClick={() => setServicePickerOpen(true)}>
+                <Database className="h-3.5 w-3.5 mr-1.5" />
+                Browse services…
+              </Button>
             )}
 
             {/* URL Input - only for CSV-based sources */}
@@ -1390,6 +1387,25 @@ export function ChartSourceForm({
           </form>
         </CardContent>
       </Card>
+
+      {/* Service picker: step 1 chooses the service, step 2 (below) browses it */}
+      <ServicePickerDialog open={servicePickerOpen} onOpenChange={setServicePickerOpen}>
+        <ServicePickerContent className="max-w-2xl max-h-[80vh] flex flex-col">
+          <ServicePickerHeader>
+            <ServicePickerTitle>Select a service</ServicePickerTitle>
+            <ServicePickerDescription>Choose a service, then pick a CSV file to fill in the CSV URL.</ServicePickerDescription>
+          </ServicePickerHeader>
+          <div className="overflow-y-auto pr-1 -mr-1">
+            {services.length > 0 ? (
+              <ServiceCardList services={services} onServiceSelect={handleServiceSelect} />
+            ) : (
+              <div className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                No services configured. Add a service in the Services menu.
+              </div>
+            )}
+          </div>
+        </ServicePickerContent>
+      </ServicePickerDialog>
 
       {/* Service Selection Modal */}
       {selectedServiceForModal && (
