@@ -1195,20 +1195,33 @@ export function ChartSourceForm({
                             </p>
                           ) : (
                             <div className="space-y-3">
-                              <Label className="text-sm font-medium">Plotted columns</Label>
-                              <div className="border rounded-md divide-y">
-                                {chartConfig.traces!.map((trace, i) => (
-                                  <button
-                                    key={i}
-                                    type="button"
-                                    onClick={() => setSelectedTraceIndex(i)}
-                                    className={`flex w-full items-center gap-2 px-3 py-2 text-sm text-left hover:bg-muted/50 ${selectedTraceIndex === i ? 'bg-muted' : ''}`}
-                                  >
-                                    <span className="h-3 w-3 rounded-full border shrink-0" style={{ backgroundColor: trace.line?.color || trace.marker?.color as string | undefined }} />
-                                    <span className="truncate">{trace.name || trace.y || `Trace ${i + 1}`}</span>
-                                  </button>
-                                ))}
+                              <div className="space-y-1">
+                                <Label className="text-sm font-medium">Plotted columns</Label>
+                                <p className="text-xs text-muted-foreground">Pick a column to edit its style below.</p>
                               </div>
+                              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Plotted columns">
+                                {chartConfig.traces!.map((trace, i) => {
+                                  const active = selectedTraceIndex === i;
+                                  const name = String(trace.name || trace.y || `Trace ${i + 1}`);
+                                  return (
+                                    <button
+                                      key={i}
+                                      type="button"
+                                      role="tab"
+                                      aria-selected={active}
+                                      onClick={() => setSelectedTraceIndex(i)}
+                                      title={name}
+                                      className={`inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-background hover:bg-muted'}`}
+                                    >
+                                      <span className="h-2.5 w-2.5 rounded-full border border-background/60 shrink-0" style={{ backgroundColor: trace.line?.color || trace.marker?.color as string | undefined }} />
+                                      <span className="truncate">{name}</span>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                              {selectedTrace && selectedTraceIndex !== null && (
+                                <p className="text-sm font-medium border-t pt-3">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${selectedTraceIndex + 1}`)}</span></p>
+                              )}
                               {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
