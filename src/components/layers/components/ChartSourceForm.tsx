@@ -1211,9 +1211,16 @@ export function ChartSourceForm({
                                       aria-selected={active}
                                       onClick={() => setSelectedTraceIndex(i)}
                                       title={name}
-                                      className={`inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-colors ${active ? 'bg-primary text-primary-foreground border-primary shadow-sm' : 'bg-background hover:bg-muted'}`}
+                                      className={`inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-medium text-foreground transition-all ${active ? 'shadow-sm' : 'border-transparent opacity-80 hover:opacity-100'}`}
+                                      style={(() => {
+                                        const c = (trace.line?.color || trace.marker?.color || '#2563eb') as string;
+                                        return {
+                                          backgroundColor: `color-mix(in srgb, ${c} 25%, transparent)`,
+                                          borderColor: active ? `color-mix(in srgb, ${c} 70%, hsl(var(--foreground)))` : 'transparent',
+                                        };
+                                      })()}
                                     >
-                                      <span className="h-2.5 w-2.5 rounded-full border border-background/60 shrink-0" style={{ backgroundColor: trace.line?.color || trace.marker?.color as string | undefined }} />
+                                      <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: trace.line?.color || trace.marker?.color as string | undefined }} />
                                       <span className="truncate">{name}</span>
                                     </button>
                                   );
