@@ -685,35 +685,20 @@ export function ChartSourceForm({
             {/* Source Type Selection */}
             <div className="space-y-4">
               <Label className="text-base font-medium">Data Source</Label>
-              <div className="grid grid-cols-5 gap-4">
+              <div className="grid grid-cols-4 gap-4">
                 <button
                   type="button"
-                  onClick={() => pickSource('direct')}
+                  onClick={() => pickSource(sourceType === 'service' ? 'service' : 'direct')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'direct'
+                    sourceType === 'direct' || sourceType === 'service'
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary/50'
                   }`}
                 >
                   <Globe className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">Direct Connection</div>
+                  <div className="font-medium">CSV file(s)</div>
                   <div className="text-sm text-muted-foreground">
-                    Enter a URL to a CSV file
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => pickSource('service')}
-                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'service'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <Database className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">From Service</div>
-                  <div className="text-sm text-muted-foreground">
-                    Select from configured services
+                    A CSV by URL or from a configured service
                   </div>
                 </button>
                 <button
@@ -828,6 +813,38 @@ export function ChartSourceForm({
                   </TabsContent>
 
                   <TabsContent value="data" className="mt-0 space-y-6">
+            {(sourceType === 'direct' || sourceType === 'service') && (
+              <div className="space-y-2">
+                <Label>How do you want to provide the CSV?</Label>
+                <div role="radiogroup" className="inline-flex rounded-md border p-0.5 bg-muted/40">
+                  {([
+                    { value: 'direct', label: 'Direct URL', Icon: Globe },
+                    { value: 'service', label: 'From Service', Icon: Database },
+                  ] as const).map(({ value, label, Icon }) => (
+                    <button
+                      key={value}
+                      type="button"
+                      role="radio"
+                      aria-checked={sourceType === value}
+                      onClick={() => setSourceType(value)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${
+                        sourceType === value
+                          ? 'bg-background shadow-sm font-medium text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {sourceType === 'service'
+                    ? 'Pick a configured service to fill in the CSV URL below.'
+                    : 'Enter the URL of your CSV file below.'}
+                </p>
+              </div>
+            )}
             {/* Service Selection */}
             {sourceType === 'service' && (
               <div className="space-y-4">
