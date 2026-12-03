@@ -1,11 +1,11 @@
 import React from 'react';
-import { ChartConfig, ChartTrace } from '@/types/chart';
+import { ChartConfig } from '@/types/chart';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { LineChart, AreaChart, BarChart3, PieChart } from 'lucide-react';
 import { hexToRgba, extractHexColor } from '@/utils/colorPalettes';
 
-type ChartDisplayType = 'line' | 'area' | 'bar' | 'histogram' | 'pie';
+type ChartDisplayType = 'line' | 'area' | 'bar' | 'bar-horizontal' | 'histogram' | 'pie';
 
 interface ChartTypeSelectorProps {
   config: ChartConfig;
@@ -82,22 +82,33 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
         ) : (
           <Tooltip>
             <TooltipTrigger asChild>
-              <ToggleGroupItem value="bar" aria-label="Bar Chart">
+              <ToggleGroupItem value="bar" aria-label="Vertical Bar Chart">
                 <BarChart3 className="h-4 w-4" />
               </ToggleGroupItem>
             </TooltipTrigger>
-            <TooltipContent>Bar Chart</TooltipContent>
+            <TooltipContent>Bar Chart (vertical)</TooltipContent>
           </Tooltip>
         )}
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <div className={disabledClass}>
-              <BarChart3 className="h-4 w-4 rotate-90 text-muted-foreground" />
-            </div>
-          </TooltipTrigger>
-          <TooltipContent>{restrictToPie ? disabledTip : 'Histogram chart available in future release'}</TooltipContent>
-        </Tooltip>
+        {restrictToPie ? (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div className={disabledClass}>
+                <BarChart3 className="h-4 w-4 rotate-90 text-muted-foreground" />
+              </div>
+            </TooltipTrigger>
+            <TooltipContent>{disabledTip}</TooltipContent>
+          </Tooltip>
+        ) : (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <ToggleGroupItem value="bar-horizontal" aria-label="Horizontal Bar Chart">
+                <BarChart3 className="h-4 w-4 rotate-90" />
+              </ToggleGroupItem>
+            </TooltipTrigger>
+            <TooltipContent>Bar Chart (horizontal)</TooltipContent>
+          </Tooltip>
+        )}
 
         {restrictToPie ? (
           <Tooltip>
@@ -125,14 +136,16 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
 
 function getDisplayType(config: ChartConfig): ChartDisplayType {
   if (config.chartType === 'pie') return 'pie';
-  
+
   const firstTrace = config.traces?.[0];
   if (!firstTrace) return 'line';
-  
-  if (firstTrace.type === 'bar') return 'bar';
+
+  if (firstTrace.type === 'bar') {
+    return firstTrace.bar?.orientation === 'h' ? 'bar-horizontal' : 'bar';
+  }
   if (firstTrace.type === 'histogram') return 'histogram';
   if (firstTrace.fill && firstTrace.fill !== 'none') return 'area';
-  
+
   return 'line';
 }
 
@@ -166,7 +179,7 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
   }
 
   // Update traces based on new type
-  const traces = (updatedConfig.traces || []).map((trace, index) => {
+  const traces = (updatedConfig.traces || []).map((trace) => {
     const updatedTrace = { ...trace };
     const lineColor = extractHexColor(trace.line?.color, '#2563eb');
 
@@ -186,11 +199,16 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
         break;
 
       case 'bar':
+      case 'bar-horizontal':
         updatedTrace.type = 'bar';
         updatedTrace.marker = {
           ...updatedTrace.marker,
           color: extractHexColor(updatedTrace.marker?.color || trace.line?.color, '#2563eb'),
           opacity: updatedTrace.marker?.opacity ?? 1,
+        };
+        updatedTrace.bar = {
+          ...updatedTrace.bar,
+          orientation: newType === 'bar-horizontal' ? 'h' : 'v',
         };
         delete updatedTrace.mode;
         delete updatedTrace.fill;
@@ -216,10 +234,10 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
   }
 
   // Set barmode for bar charts
-  if (newType === 'bar') {
+  if (newType === 'bar' || newType === 'bar-horizontal') {
     updatedConfig.layout = {
       ...updatedConfig.layout,
-      barmode: 'group',
+      barmode: updatedConfig.layout?.barmode || 'group',
     };
   }
 
