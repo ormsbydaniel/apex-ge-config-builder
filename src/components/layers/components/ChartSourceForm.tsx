@@ -44,7 +44,9 @@ async function resolveCogUrl(source: DataSourceItem): Promise<string> {
 }
 import { fetchCogCenterPixel } from '@/utils/cogSamplePixel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp, Link2 } from 'lucide-react';
+import { sampleSourceData } from '@/utils/vectorStyle/sampleSourceData';
+import { rankLookupFields, type LookupFieldCandidate } from '@/utils/charts/lookupUrl';
 import { BandLabelEditorDialog } from './BandLabelEditorDialog';
 import { FieldSelectorDialog } from '@/components/charts/FieldSelectorDialog';
 
@@ -109,6 +111,16 @@ export function ChartSourceForm({
   const sampleFetchRef = useRef(0);
   const [directUrl, setDirectUrl] = useState(editingChart?.sources?.[0]?.url || '');
   const directUrlButtonRef = useRef<HTMLButtonElement>(null);
+  // Lookup URL: each feature's attribute holds its own CSV URL. The sample URL
+  // (directUrl) only drives the preview and column detection; it is never saved.
+  const [csvMode, setCsvMode] = useState<'direct' | 'lookup'>(
+    editingChart?.sources?.[0]?.type === 'lookupURL' ? 'lookup' : 'direct'
+  );
+  const [lookupField, setLookupField] = useState<string>(editingChart?.sources?.[0]?.field || '');
+  const [lookupDatasetIndex, setLookupDatasetIndex] = useState(0);
+  const [lookupCandidates, setLookupCandidates] = useState<LookupFieldCandidate[]>([]);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [chartTitle, setChartTitle] = useState(editingChart?.title || '');
   const [chartSubtitle, setChartSubtitle] = useState(editingChart?.subtitle || '');
   const [chartLabel, setChartLabel] = useState(editingChart?.sources?.[0]?.label || '');
@@ -363,6 +375,42 @@ export function ChartSourceForm({
   }, [directUrl, chartTitle, chartLabel, chartConfig, inlineFields, sourceType, dispatch]);
 
   const [servicePickerOpen, setServicePickerOpen] = useState(false);
+
+  // Sample the chosen vector dataset for fields holding per-feature CSV URLs.
+  const lookupSource = vectorSources[lookupDatasetIndex];
+  useEffect(() => {
+    if (csvMode !== 'lookup' || !lookupSource) return;
+    let cancelled = false;
+    setLookupLoading(true);
+    setLookupError(null);
+    (async () => {
+      try {
+        const access = await resolveDataSourceInspectionAccess(lookupSource);
+        if (!access) throw new Error('This dataset cannot be read for attributes.');
+        const sample = await sampleSourceData(access.url, access.format);
+        if (cancelled) return;
+        if (sample.error) throw new Error(sample.error);
+        const ranked = rankLookupFields(sample.fields);
+        setLookupCandidates(ranked);
+        setLookupField(prev => (prev && ranked.some(r => r.name === prev)) ? prev : (prev || ranked.find(r => r.looksLikeUrl)?.name || ''));
+      } catch (e) {
+        if (!cancelled) { setLookupCandidates([]); setLookupError(e instanceof Error ? e.message : 'Could not read the dataset.'); }
+      } finally {
+        if (!cancelled) setLookupLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [csvMode, lookupSource]);
+
+  const lookupSampleUrls = useMemo(
+    () => lookupCandidates.find(c => c.name === lookupField)?.urls ?? [],
+    [lookupCandidates, lookupField]
+  );
+  // Pick a sample feature's URL automatically so columns and preview load.
+  useEffect(() => {
+    if (csvMode !== 'lookup') return;
+    if (lookupSampleUrls.length && !lookupSampleUrls.includes(directUrl)) setDirectUrl(lookupSampleUrls[0]);
+  }, [csvMode, lookupSampleUrls, directUrl]);
 
   const handleServiceSelect = (service: Service) => {
     setServicePickerOpen(false);
@@ -621,7 +669,12 @@ export function ChartSourceForm({
       return;
     }
 
-    if (!directUrl.trim()) {
+    if (csvMode === 'lookup' && !lookupField) {
+      toast({ title: "Missing field", description: "Pick the dataset field that holds each feature's CSV URL.", variant: "destructive" });
+      return;
+    }
+
+    if (csvMode !== 'lookup' && !directUrl.trim()) {
       toast({
         title: "Missing URL",
         description: "Please provide a chart data source URL.",
@@ -630,7 +683,12 @@ export function ChartSourceForm({
       return;
     }
 
-    const chartSource: ChartSource = {
+    const chartSource: ChartSource = csvMode === 'lookup' ? {
+      type: 'lookupURL',
+      field: lookupField,
+      format: 'csv',
+      ...(chartLabel.trim() && { label: chartLabel.trim() })
+    } : {
       type: 'externalURL',
       url: directUrl.trim(),
       format: 'csv',
@@ -833,6 +891,7 @@ export function ChartSourceForm({
                   {([
                     { value: 'direct', label: 'Direct URL', Icon: Globe },
                     { value: 'service', label: 'From Service', Icon: Database },
+                    { value: 'lookup', label: 'Lookup URL', Icon: Link2 },
                   ] as const).map(({ value, label, Icon }) => (
                     <Button
                       key={value}
@@ -840,13 +899,20 @@ export function ChartSourceForm({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      aria-pressed={value === 'direct' ? sourceType === 'direct' : undefined}
+                      aria-pressed={value === 'service' ? undefined : csvMode === value}
                       onClick={() => {
                         setSourceType('direct');
+                        if (value === 'lookup') {
+                          if (csvMode !== 'lookup') setDirectUrl('');
+                          setCsvMode('lookup');
+                          return;
+                        }
+                        if (csvMode === 'lookup') setDirectUrl('');
+                        setCsvMode('direct');
                         if (value === 'service') setServicePickerOpen(true);
                       }}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${
-                        value === 'direct'
+                        value === csvMode
                           ? 'bg-background shadow-sm font-medium text-foreground'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
@@ -860,7 +926,88 @@ export function ChartSourceForm({
             )}
 
             {/* URL Input - only for CSV-based sources */}
-            {sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries' && (
+            {csvMode === 'lookup' && sourceType === 'direct' && (
+              <div className="space-y-4">
+                {vectorSources.length === 0 ? (
+                  <div className="flex items-center gap-2 p-4 border border-dashed rounded-lg text-sm text-muted-foreground">
+                    <AlertTriangle className="h-4 w-4 text-destructive" />
+                    This layer needs a vector dataset (GeoJSON or FlatGeobuf) whose features hold CSV URLs.
+                  </div>
+                ) : (
+                  <>
+                    {vectorSources.length > 1 && (
+                      <div className="space-y-2">
+                        <Label>Vector dataset</Label>
+                        <Select value={String(lookupDatasetIndex)} onValueChange={(v) => { setLookupDatasetIndex(Number(v)); setDirectUrl(''); }}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {vectorSources.map((src, i) => (
+                              <SelectItem key={i} value={String(i)}>
+                                {src.url?.split('/').pop()?.split('?')[0] || `Dataset ${i + 1}`}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                        <p className="text-xs text-muted-foreground">Used to find the field and a sample feature for the preview.</p>
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2">
+                        <Label>Field holding the CSV URL</Label>
+                        {lookupLoading && (
+                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                            <Loader2 className="h-3 w-3 animate-spin" /> Reading features...
+                          </span>
+                        )}
+                      </div>
+                      {lookupError && (
+                        <p className="text-xs text-destructive">{lookupError} You can type the field name instead.</p>
+                      )}
+                      {lookupCandidates.length > 0 ? (
+                        <Select value={lookupField} onValueChange={(v) => { setLookupField(v); setDirectUrl(''); }}>
+                          <SelectTrigger><SelectValue placeholder="Select a field" /></SelectTrigger>
+                          <SelectContent>
+                            {lookupCandidates.map(c => (
+                              <SelectItem key={c.name} value={c.name}>
+                                <span className="font-mono text-xs">{c.name}</span>
+                                {c.looksLikeUrl && <span className="ml-2 text-[10px] text-primary">URLs found</span>}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      ) : !lookupLoading && (
+                        <Input value={lookupField} onChange={(e) => setLookupField(e.target.value)} placeholder="Property name" />
+                      )}
+                      <p className="text-xs text-muted-foreground">
+                        In the Explorer, clicking a feature loads the CSV whose URL is in this field.
+                      </p>
+                    </div>
+                    {lookupField && !lookupLoading && (
+                      <div className="space-y-2">
+                        <Label htmlFor="url">Sample CSV (preview only)</Label>
+                        {lookupSampleUrls.length > 0 ? (
+                          <Select value={directUrl} onValueChange={setDirectUrl}>
+                            <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
+                            <SelectContent>
+                              {lookupSampleUrls.map(u => (
+                                <SelectItem key={u} value={u} className="font-mono text-xs">{u}</SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
+                        )}
+                        <p className="text-xs text-muted-foreground">
+                          Used to detect columns and draw the preview. It is not saved; each feature supplies its own.
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {csvMode !== 'lookup' && sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries' && (
               <div className="space-y-2">
                 <Label htmlFor="url">CSV URL</Label>
                 <Input
