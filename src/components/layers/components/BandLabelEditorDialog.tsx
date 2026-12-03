@@ -5,6 +5,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import { Search, Hash, Waves, ClipboardPaste, RotateCcw } from 'lucide-react';
 
 interface BandLabelEditorDialogProps {
@@ -13,6 +14,9 @@ interface BandLabelEditorDialogProps {
   labels: string[];
   onSave: (labels: string[]) => void;
 }
+
+export const parseLabelText = (text: string): string[] =>
+  text.split(/[\n\r,\t]+/).map(s => s.trim()).filter(Boolean);
 
 const ROW_HEIGHT = 36;
 const VISIBLE_ROWS = 30;
@@ -26,6 +30,8 @@ export function BandLabelEditorDialog({
   const [showWavelengthForm, setShowWavelengthForm] = useState(false);
   const [wlStart, setWlStart] = useState('400');
   const [wlStep, setWlStep] = useState('2.5');
+  const [pasteMode, setPasteMode] = useState(false);
+  const [pasteText, setPasteText] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
 
@@ -36,6 +42,8 @@ export function BandLabelEditorDialog({
       setSearch('');
       setShowWavelengthForm(false);
       setScrollTop(0);
+      setPasteMode(false);
+      setPasteText('');
     }
   }, [open, initialLabels]);
 
@@ -80,23 +88,28 @@ export function BandLabelEditorDialog({
     setShowWavelengthForm(false);
   };
 
-  const pasteFromClipboard = async () => {
-    try {
-      const text = await navigator.clipboard.readText();
-      const values = text.split(/[\n\r,\t]+/).map(s => s.trim()).filter(Boolean);
-      if (values.length === 0) return;
-      setLabels(prev => {
-        const next = [...prev];
-        values.forEach((v, i) => { if (i < next.length) next[i] = v; });
-        return next;
-      });
-    } catch {
-      // Clipboard not available
-    }
+  const pastedValues = useMemo(() => parseLabelText(pasteText), [pasteText]);
+
+  const openPasteMode = () => {
+    setPasteText(labels.join('\n'));
+    setShowWavelengthForm(false);
+    setPasteMode(true);
+  };
+
+  const applyPasted = (current: string[]): string[] => {
+    if (pastedValues.length === 0) return current;
+    const next = [...current];
+    pastedValues.forEach((v, i) => { if (i < next.length) next[i] = v; });
+    return next;
+  };
+
+  const applyPasteText = () => {
+    setLabels(prev => applyPasted(prev));
+    setPasteMode(false);
   };
 
   const handleSave = () => {
-    onSave(labels);
+    onSave(pasteMode ? applyPasted(labels) : labels);
     onOpenChange(false);
   };
 
@@ -123,14 +136,14 @@ export function BandLabelEditorDialog({
             <Waves className="h-3.5 w-3.5 mr-1" />
             Wavelengths
           </Button>
-          <Button type="button" variant="outline" size="sm" onClick={pasteFromClipboard}>
+          <Button type="button" variant="outline" size="sm" onClick={() => (pasteMode ? setPasteMode(false) : openPasteMode())}>
             <ClipboardPaste className="h-3.5 w-3.5 mr-1" />
             Paste from CSV
           </Button>
         </div>
 
         {/* Wavelength generator */}
-        {showWavelengthForm && (
+        {showWavelengthForm && !pasteMode && (
           <div className="flex items-end gap-2 p-3 rounded-md border bg-muted/30">
             <div className="space-y-1">
               <Label className="text-xs">Start (nm)</Label>
@@ -150,6 +163,34 @@ export function BandLabelEditorDialog({
           </div>
         )}
 
+        {pasteMode ? (
+          <div className="flex flex-col gap-2 min-h-0 flex-1">
+            <Label className="text-xs text-muted-foreground">
+              Paste labels: one per line, or separated by commas or tabs
+            </Label>
+            <Textarea
+              autoFocus
+              value={pasteText}
+              onChange={e => setPasteText(e.target.value)}
+              className="font-mono text-xs flex-1 min-h-[40vh]"
+              placeholder={'443\n490\n560'}
+            />
+            <p className={`text-xs ${pastedValues.length !== labels.length ? 'text-amber-600' : 'text-muted-foreground'}`}>
+              {pastedValues.length} values found · file has {labels.length} bands
+              {pastedValues.length < labels.length && pastedValues.length > 0 && ' — only the first bands will change'}
+              {pastedValues.length > labels.length && ' — extra values will be ignored'}
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button type="button" variant="ghost" size="sm" onClick={() => setPasteMode(false)}>
+                Back to list
+              </Button>
+              <Button type="button" size="sm" onClick={applyPasteText} disabled={pastedValues.length === 0}>
+                Apply labels
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <>
         {/* Search */}
         <div className="relative">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -192,6 +233,9 @@ export function BandLabelEditorDialog({
             ))}
           </div>
         </div>
+
+          </>
+        )}
 
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
