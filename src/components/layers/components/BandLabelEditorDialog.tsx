@@ -16,7 +16,15 @@ interface BandLabelEditorDialogProps {
 }
 
 export const parseLabelText = (text: string): string[] =>
-  text.split(/[\n\r,\t]+/).map(s => s.trim()).filter(Boolean);
+  text.split(/[\n\r]+/)
+    .map(line => line.trim())
+    .filter(Boolean)
+    .flatMap(line => {
+      const parts = line.split(/[,\t]+/).map(s => s.trim()).filter(Boolean);
+      // "1,B01" rows carry the band number first — keep the label column
+      if (parts.length === 2) return parts[1] ? [parts[1]] : [];
+      return parts;
+    });
 
 const ROW_HEIGHT = 36;
 const VISIBLE_ROWS = 30;
@@ -91,7 +99,7 @@ export function BandLabelEditorDialog({
   const pastedValues = useMemo(() => parseLabelText(pasteText), [pasteText]);
 
   const openPasteMode = () => {
-    setPasteText(labels.join('\n'));
+    setPasteText(labels.map((l, i) => `${i + 1},${l}`).join('\n'));
     setShowWavelengthForm(false);
     setPasteMode(true);
   };
@@ -138,7 +146,7 @@ export function BandLabelEditorDialog({
           </Button>
           <Button type="button" variant="outline" size="sm" onClick={() => (pasteMode ? setPasteMode(false) : openPasteMode())}>
             <ClipboardPaste className="h-3.5 w-3.5 mr-1" />
-            Paste from CSV
+            Edit / Paste from CSV
           </Button>
         </div>
 
@@ -166,17 +174,17 @@ export function BandLabelEditorDialog({
         {pasteMode ? (
           <div className="flex flex-col gap-2 min-h-0 flex-1">
             <Label className="text-xs text-muted-foreground">
-              Paste labels: one per line, or separated by commas or tabs
+              One row per band: band number, label — e.g. 1,B01. Labels on their own also work.
             </Label>
             <Textarea
               autoFocus
               value={pasteText}
               onChange={e => setPasteText(e.target.value)}
               className="font-mono text-xs flex-1 min-h-[40vh]"
-              placeholder={'443\n490\n560'}
+              placeholder={'1,443\n2,490\n3,560'}
             />
             <p className={`text-xs ${pastedValues.length !== labels.length ? 'text-amber-600' : 'text-muted-foreground'}`}>
-              {pastedValues.length} values found · file has {labels.length} bands
+              {pastedValues.length} labels found · file has {labels.length} bands
               {pastedValues.length < labels.length && pastedValues.length > 0 && ' — only the first bands will change'}
               {pastedValues.length > labels.length && ' — extra values will be ignored'}
             </p>
@@ -201,9 +209,9 @@ export function BandLabelEditorDialog({
         </div>
 
         {/* Virtualized table */}
-        <div className="flex items-center gap-4 text-xs text-muted-foreground font-medium px-1">
-          <span className="w-12">Band #</span>
-          <span className="flex-1">Label</span>
+        <div className="grid grid-cols-[3rem_1fr] items-center gap-3 px-3 text-xs text-muted-foreground font-medium">
+          <span>Band #</span>
+          <span>Label</span>
         </div>
         <div
           ref={scrollRef}
@@ -215,19 +223,19 @@ export function BandLabelEditorDialog({
             {visibleIndices.map(origIdx => (
               <div
                 key={origIdx}
-                className="absolute left-0 right-0 flex items-center gap-4 px-3"
+                className="absolute left-0 right-0 grid grid-cols-[3rem_1fr] items-center gap-3 px-3"
                 style={{
                   top: filteredIndices.indexOf(origIdx) * ROW_HEIGHT,
                   height: ROW_HEIGHT,
                 }}
               >
-                <span className="text-xs text-muted-foreground w-12 text-right shrink-0 tabular-nums">
+                <span className="text-xs text-muted-foreground tabular-nums text-right border-r border-border pr-2">
                   {origIdx + 1}
                 </span>
                 <Input
                   value={labels[origIdx]}
                   onChange={e => updateLabel(origIdx, e.target.value)}
-                  className="h-7 text-sm flex-1"
+                  className="h-7 text-sm w-full min-w-0"
                 />
               </div>
             ))}
