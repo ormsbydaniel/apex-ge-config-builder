@@ -6,6 +6,7 @@ import PlotImport from 'react-plotly.js';
 const Plot = ((PlotImport as any)?.default ?? PlotImport) as typeof PlotImport;
 import { ChartConfig } from '@/types/chart';
 import { ParsedCSVData } from '@/utils/csvParser';
+import { applyBarLayout, buildSeriesTrace } from '@/utils/charts/plotlySeries';
 
 /**
  * Convert date string from DD-MM-YYYY format to YYYY-MM-DD (ISO format)
@@ -88,36 +89,19 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       }
       const yValues = xLabels.map((_, i) => i + 1);
 
-      const plotTraces = (config.traces || []).map((trace, index) => {
-        const plotTrace: any = {
-          name: trace.name || `Trace ${index + 1}`,
-          type: trace.type || 'scatter',
-          x: xLabels,
-          y: yValues,
-          showlegend: trace.showlegend !== false,
-        };
-        if (trace.mode) plotTrace.mode = trace.mode;
-        if (trace.fill && trace.fill !== 'none') {
-          plotTrace.fill = trace.fill;
-          if (trace.fillcolor) plotTrace.fillcolor = trace.fillcolor;
-        }
-        if (trace.line) {
-          plotTrace.line = { color: trace.line.color, width: trace.line.width, dash: trace.line.dash, shape: trace.line.shape };
-        }
-        if (trace.marker) {
-          plotTrace.marker = { size: trace.marker.size, color: trace.marker.color, symbol: trace.marker.symbol };
-        }
-        return plotTrace;
-      });
+      const plotTraces = (config.traces || []).map((trace, index) =>
+        buildSeriesTrace(trace, index, xLabels, yValues)
+      );
 
       const chartLayout: any = {
         height: config.layout?.height || height,
         showlegend: config.layout?.showlegend !== false,
         margin: { t: 20, r: 30, b: 50, l: 60 },
-        xaxis: buildAxis(config.layout?.xaxis, 'Date'),
-        yaxis: buildAxis(config.layout?.yaxis, 'Value'),
+        xaxis: buildAxis(config.layout?.xaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Value' : 'Date'),
+        yaxis: buildAxis(config.layout?.yaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Date' : 'Value'),
       };
       if (config.layout?.legend) chartLayout.legend = config.layout.legend;
+      applyBarLayout(chartLayout, config.layout);
 
       return {
         plotData: plotTraces,
@@ -132,38 +116,20 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       const xLabels = config.x as string[];
       const yValues = sampleData || xLabels.map(() => 0);
 
-      const plotTraces = (config.traces || []).map((trace, index) => {
-        const plotTrace: any = {
-          name: trace.name || `Trace ${index + 1}`,
-          type: trace.type || 'scatter',
-          x: xLabels,
-          y: yValues,
-          showlegend: trace.showlegend !== false,
-        };
-
-        if (trace.mode) plotTrace.mode = trace.mode;
-        if (trace.fill && trace.fill !== 'none') {
-          plotTrace.fill = trace.fill;
-          if (trace.fillcolor) plotTrace.fillcolor = trace.fillcolor;
-        }
-        if (trace.line) {
-          plotTrace.line = { color: trace.line.color, width: trace.line.width, dash: trace.line.dash, shape: trace.line.shape };
-        }
-        if (trace.marker) {
-          plotTrace.marker = { size: trace.marker.size, color: trace.marker.color, symbol: trace.marker.symbol };
-        }
-        return plotTrace;
-      });
+      const plotTraces = (config.traces || []).map((trace, index) =>
+        buildSeriesTrace(trace, index, xLabels, yValues)
+      );
 
       const chartLayout: any = {
         height: config.layout?.height || height,
         showlegend: config.layout?.showlegend !== false,
         margin: { t: 20, r: 30, b: 50, l: 60 },
-        xaxis: buildAxis(config.layout?.xaxis, 'Band'),
-        yaxis: buildAxis(config.layout?.yaxis, 'Value'),
+        xaxis: buildAxis(config.layout?.xaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Value' : 'Band'),
+        yaxis: buildAxis(config.layout?.yaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Band' : 'Value'),
       };
 
       if (config.layout?.legend) chartLayout.legend = config.layout.legend;
+      applyBarLayout(chartLayout, config.layout);
 
       return {
         plotData: plotTraces,
@@ -256,43 +222,12 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
           plotTrace.marker = { color: trace.marker.color };
         }
       } else {
-        plotTrace.type = trace.type || 'scatter';
-        plotTrace.x = xData;
-        plotTrace.y = trace.y ? workingData.data.map(row => row[trace.y!]) : [];
-
-        if (trace.mode) {
-          plotTrace.mode = trace.mode;
-        }
-
-        if (trace.fill && trace.fill !== 'none') {
-          plotTrace.fill = trace.fill;
-          if (trace.fillcolor) {
-            plotTrace.fillcolor = trace.fillcolor;
-          }
-        }
-
-        if (trace.line) {
-          plotTrace.line = {
-            color: trace.line.color,
-            width: trace.line.width,
-            dash: trace.line.dash,
-            shape: trace.line.shape,
-          };
-        }
-
-        if (trace.marker) {
-          plotTrace.marker = {
-            size: trace.marker.size,
-            color: trace.marker.color,
-            symbol: trace.marker.symbol,
-          };
-        }
-
-        if (trace.bar && trace.type === 'bar') {
-          if (trace.bar.orientation) {
-            plotTrace.orientation = trace.bar.orientation;
-          }
-        }
+        return buildSeriesTrace(
+          trace,
+          index,
+          xData,
+          trace.y ? workingData.data.map(row => row[trace.y!]) : []
+        );
       }
 
       return plotTrace;
@@ -305,9 +240,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       margin: { t: 20, r: 30, b: 50, l: 60 },
     };
 
-    if (config.layout?.barmode) {
-      chartLayout.barmode = config.layout.barmode;
-    }
+    applyBarLayout(chartLayout, config.layout);
 
     if (config.layout?.legend) {
       chartLayout.legend = config.layout.legend;
@@ -315,13 +248,17 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
 
     // X-axis configuration
     const isHistogram = config.traces.some(t => t.type === 'histogram');
-    const xDefault = isHistogram
+    const hasHorizontalBars = config.traces.some(t => t.type === 'bar' && t.bar?.orientation === 'h');
+    const xDefault = isHistogram || hasHorizontalBars
       ? config.traces[0]?.y
       : (typeof config.x === 'string' ? config.x : undefined);
     chartLayout.xaxis = buildAxis(config.layout?.xaxis, xDefault);
 
     // Y-axis configuration
-    chartLayout.yaxis = buildAxis(config.layout?.yaxis, isHistogram ? 'Count' : undefined);
+    const yDefault = isHistogram
+      ? 'Count'
+      : hasHorizontalBars && typeof config.x === 'string' ? config.x : undefined;
+    chartLayout.yaxis = buildAxis(config.layout?.yaxis, yDefault);
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
   }, [config, data, height, sampleData, sampleXLabels, isPixelValues, isPixelTimeSeries, isInline]);

@@ -29,11 +29,16 @@ const TraceLineSchema = z.object({
   shape: z.string().optional(),
 }).passthrough();
 
-// Chart trace marker schema
+// Chart trace marker schema (also stores bar fill, border, and opacity)
 const TraceMarkerSchema = z.object({
   size: z.number().optional(),
   color: z.string().optional(),
   symbol: z.string().optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  line: z.object({
+    color: z.string().optional(),
+    width: z.number().nonnegative().optional(),
+  }).passthrough().optional(),
 }).passthrough();
 
 // Chart trace schema
@@ -90,6 +95,8 @@ const ChartLayoutSchema = z.object({
   showlegend: z.boolean().optional(),
   legend: ChartLegendSchema.optional(),
   barmode: z.enum(['group', 'stack', 'overlay', 'relative']).optional(),
+  bargap: z.number().min(0).max(1).optional(),
+  bargroupgap: z.number().min(0).max(1).optional(),
   xaxis: ChartAxisSchema.optional(),
   yaxis: ChartAxisSchema.optional(),
 }).passthrough();

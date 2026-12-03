@@ -10,6 +10,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { Trash2, Undo2, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { extractHexColor, extractOpacity, hexToRgba } from '@/utils/colorPalettes';
+import { BarTraceEditor } from './BarTraceEditor';
 
 interface TraceEditorProps {
   trace: ChartTrace;
@@ -129,7 +130,10 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
         )}
       </div>
 
-      {/* Style Section - Three Columns */}
+      {/* Bars have their own relevant controls instead of line/marker/fill settings. */}
+      {trace.type === 'bar' ? (
+        <BarTraceEditor trace={trace} onUpdate={onUpdate} />
+      ) : (
       <TooltipProvider>
         <div className="grid grid-cols-3 gap-4">
           {/* Lines Column */}
@@ -402,6 +406,7 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
           </div>
         </div>
       </TooltipProvider>
+      )}
     </div>
   );
 }

@@ -232,7 +232,7 @@ export function ChartSettingsPanel({ config, onChange, section = 'all' }: ChartS
               {config.traces!.map((trace, i) => (
                 <label key={i} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs cursor-pointer hover:bg-muted/50">
                   <span className="flex items-center gap-2 min-w-0">
-                    <span className="h-2.5 w-2.5 rounded-full border shrink-0" style={{ backgroundColor: (trace.line?.color || trace.marker?.color) as string | undefined }} />
+                    <span className="h-2.5 w-2.5 rounded-full border shrink-0" style={{ backgroundColor: (trace.type === 'bar' ? trace.marker?.color || trace.line?.color : trace.line?.color || trace.marker?.color) as string | undefined }} />
                     <span className="truncate">{trace.name || trace.y || `Series ${i + 1}`}</span>
                   </span>
                   <Switch

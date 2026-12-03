@@ -29,6 +29,12 @@ export interface TraceMarker {
   size?: number;
   color?: string;
   symbol?: string;
+  opacity?: number;
+  line?: {
+    color?: string;
+    width?: number;
+    [key: string]: unknown;
+  };
   [key: string]: unknown;
 }
 
@@ -107,6 +113,8 @@ export interface ChartLayout {
   showlegend?: boolean;
   legend?: ChartLegend;
   barmode?: 'group' | 'stack' | 'overlay' | 'relative';
+  bargap?: number;
+  bargroupgap?: number;
   xaxis?: ChartAxis;
   yaxis?: ChartAxis;
   [key: string]: unknown;

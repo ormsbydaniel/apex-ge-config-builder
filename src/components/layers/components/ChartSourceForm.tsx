@@ -21,6 +21,7 @@ import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
 import { ChartSettingsPanel } from '@/components/charts/ChartSettingsPanel';
+import { BarLayoutControls } from '@/components/charts/BarLayoutControls';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { fetchAndParseCSV } from '@/utils/csvParser';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
@@ -1094,6 +1095,10 @@ export function ChartSourceForm({
                         onChange={setChartConfig}
                       />
 
+                      {displayType === 'bar' && (
+                        <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
+                      )}
+
                       {chartConfig.traces && chartConfig.traces.length > 0 && (
                         <div className="space-y-3">
                           <Label className="text-sm font-medium">Trace Styling</Label>
@@ -1143,6 +1148,10 @@ export function ChartSourceForm({
                         onChange={setChartConfig}
                       />
 
+                      {displayType === 'bar' && (
+                        <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
+                      )}
+
                       {/* Trace styling only - no column pickers needed */}
                       {chartConfig.traces && chartConfig.traces.length > 0 && (
                         <div className="space-y-3">
@@ -1188,6 +1197,9 @@ export function ChartSourceForm({
                     ) : (
                       <>
                         <ChartTypeSelector config={chartConfig} onChange={setChartConfig} />
+                        {displayType === 'bar' && (
+                          <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
+                        )}
                         {displayType !== 'pie' && displayType !== 'histogram' && (
                           (chartConfig.traces?.length ?? 0) === 0 ? (
                             <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
@@ -1213,14 +1225,14 @@ export function ChartSourceForm({
                                       title={name}
                                       className={`inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-medium text-foreground transition-all ${active ? 'shadow-sm' : 'border-transparent opacity-80 hover:opacity-100'}`}
                                       style={(() => {
-                                        const c = (trace.line?.color || trace.marker?.color || '#2563eb') as string;
+                                        const c = ((trace.type === 'bar' ? trace.marker?.color || trace.line?.color : trace.line?.color || trace.marker?.color) || '#2563eb') as string;
                                         return {
                                           backgroundColor: `color-mix(in srgb, ${c} 25%, transparent)`,
                                           borderColor: active ? `color-mix(in srgb, ${c} 70%, hsl(var(--foreground)))` : 'transparent',
                                         };
                                       })()}
                                     >
-                                      <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: trace.line?.color || trace.marker?.color as string | undefined }} />
+                                      <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: (trace.type === 'bar' ? trace.marker?.color || trace.line?.color : trace.line?.color || trace.marker?.color) as string | undefined }} />
                                       <span className="truncate">{name}</span>
                                     </button>
                                   );

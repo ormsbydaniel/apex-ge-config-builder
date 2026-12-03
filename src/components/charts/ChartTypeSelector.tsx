@@ -187,6 +187,11 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
 
       case 'bar':
         updatedTrace.type = 'bar';
+        updatedTrace.marker = {
+          ...updatedTrace.marker,
+          color: extractHexColor(updatedTrace.marker?.color || trace.line?.color, '#2563eb'),
+          opacity: updatedTrace.marker?.opacity ?? 1,
+        };
         delete updatedTrace.mode;
         delete updatedTrace.fill;
         delete updatedTrace.fillcolor;
