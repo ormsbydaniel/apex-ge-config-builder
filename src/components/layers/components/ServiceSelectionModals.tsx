@@ -32,6 +32,7 @@ interface ServiceSelectionModalProps {
   service: Service | null;
   isOpen: boolean;
   onClose: () => void;
+  onCloseAutoFocus?: (event: Event) => void;
   onSelect: (selection: ServiceSelectionValue, layers?: string, format?: DataSourceFormat | string, datetime?: string, layerInfo?: LayerInfo, bandLabels?: string[]) => void;
   allowedFormats?: string[];
   sourceContext?: SourceContext;
@@ -40,7 +41,7 @@ interface ServiceSelectionModalProps {
 const isCatalogueSelection = (value: ServiceSelectionValue): value is CatalogueLayerSelection[] =>
   Array.isArray(value) && value.length > 0 && 'datasetIdentifier' in value[0];
 
-export const ServiceSelectionModal = ({ service, isOpen, onClose, onSelect, allowedFormats, sourceContext = 'data' }: ServiceSelectionModalProps) => {
+export const ServiceSelectionModal = ({ service, isOpen, onClose, onCloseAutoFocus, onSelect, allowedFormats, sourceContext = 'data' }: ServiceSelectionModalProps) => {
   const [searchTerm, setSearchTerm] = useState('');
 
   // Compute lazy-load eligibility from raw inputs so hooks always run in the same order.
@@ -108,7 +109,7 @@ export const ServiceSelectionModal = ({ service, isOpen, onClose, onSelect, allo
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
-      <DialogContent className="max-w-4xl h-[85vh] overflow-hidden flex flex-col">
+      <DialogContent className="max-w-4xl h-[85vh] overflow-hidden flex flex-col" onCloseAutoFocus={onCloseAutoFocus}>
         <ModalErrorBoundary
           onClose={handleClose}
           resetKey={isOpen ? service?.id ?? service?.url ?? 'open' : 'closed'}

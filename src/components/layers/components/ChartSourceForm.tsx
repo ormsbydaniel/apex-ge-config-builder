@@ -108,6 +108,7 @@ export function ChartSourceForm({
   const [sampleLoading, setSampleLoading] = useState(false);
   const sampleFetchRef = useRef(0);
   const [directUrl, setDirectUrl] = useState(editingChart?.sources?.[0]?.url || '');
+  const directUrlButtonRef = useRef<HTMLButtonElement>(null);
   const [chartTitle, setChartTitle] = useState(editingChart?.title || '');
   const [chartSubtitle, setChartSubtitle] = useState(editingChart?.subtitle || '');
   const [chartLabel, setChartLabel] = useState(editingChart?.sources?.[0]?.label || '');
@@ -369,6 +370,11 @@ export function ChartSourceForm({
     setShowServiceModal(true);
   };
 
+  const returnToDirectUrl = () => {
+    setSourceType('direct');
+    directUrlButtonRef.current?.focus();
+  };
+
   const handleServiceModalSelection = (
     selection: string | Array<{ url: string; format: string; datetime?: string } | { datasetIdentifier: string; layerIdentifier: string; serviceUrl: string; format: string; version?: string }>,
     layers: string = '',
@@ -385,6 +391,7 @@ export function ChartSourceForm({
       });
       setShowServiceModal(false);
       setSelectedServiceForModal(null);
+      returnToDirectUrl();
       return;
     }
 
@@ -395,12 +402,14 @@ export function ChartSourceForm({
 
     setShowServiceModal(false);
     setSelectedServiceForModal(null);
+    returnToDirectUrl();
   };
 
 
   const handleServiceModalClose = () => {
     setShowServiceModal(false);
     setSelectedServiceForModal(null);
+    returnToDirectUrl();
   };
 
   // Chart type helpers
@@ -820,43 +829,34 @@ export function ChartSourceForm({
             {(sourceType === 'direct' || sourceType === 'service') && (
               <div className="flex flex-col items-start gap-2">
                 <Label>CSV source:</Label>
-                <div role="radiogroup" className="inline-flex rounded-md border p-0.5 bg-muted/40">
+                <div className="inline-flex rounded-md border p-0.5 bg-muted/40">
                   {([
                     { value: 'direct', label: 'Direct URL', Icon: Globe },
                     { value: 'service', label: 'From Service', Icon: Database },
                   ] as const).map(({ value, label, Icon }) => (
-                    <button
+                    <Button
                       key={value}
+                      ref={value === 'direct' ? directUrlButtonRef : undefined}
                       type="button"
-                      role="radio"
-                      aria-checked={sourceType === value}
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={value === 'direct' ? sourceType === 'direct' : undefined}
                       onClick={() => {
-                        setSourceType(value);
+                        setSourceType('direct');
                         if (value === 'service') setServicePickerOpen(true);
                       }}
                       className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${
-                        sourceType === value
+                        value === 'direct'
                           ? 'bg-background shadow-sm font-medium text-foreground'
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
                       <Icon className="h-3.5 w-3.5" />
                       {label}
-                    </button>
+                    </Button>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {sourceType === 'service'
-                    ? 'Browse a configured service to fill in the CSV URL below.'
-                    : 'Enter the URL of your CSV file below.'}
-                </p>
               </div>
-            )}
-            {sourceType === 'service' && (
-              <Button type="button" variant="outline" size="sm" onClick={() => setServicePickerOpen(true)}>
-                <Database className="h-3.5 w-3.5 mr-1.5" />
-                Browse services…
-              </Button>
             )}
 
             {/* URL Input - only for CSV-based sources */}
@@ -1389,8 +1389,14 @@ export function ChartSourceForm({
       </Card>
 
       {/* Service picker: step 1 chooses the service, step 2 (below) browses it */}
-      <ServicePickerDialog open={servicePickerOpen} onOpenChange={setServicePickerOpen}>
-        <ServicePickerContent className="max-w-2xl max-h-[80vh] flex flex-col">
+      <ServicePickerDialog open={servicePickerOpen} onOpenChange={(open) => {
+        setServicePickerOpen(open);
+        if (!open) returnToDirectUrl();
+      }}>
+        <ServicePickerContent className="max-w-2xl max-h-[80vh] flex flex-col" onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (!selectedServiceForModal) directUrlButtonRef.current?.focus();
+        }}>
           <ServicePickerHeader>
             <ServicePickerTitle>Select a service</ServicePickerTitle>
             <ServicePickerDescription>Choose a service, then pick a CSV file to fill in the CSV URL.</ServicePickerDescription>
@@ -1413,6 +1419,10 @@ export function ChartSourceForm({
           service={selectedServiceForModal}
           isOpen={showServiceModal}
           onClose={handleServiceModalClose}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            directUrlButtonRef.current?.focus();
+          }}
           onSelect={handleServiceModalSelection}
           allowedFormats={['csv']}
           sourceContext="chart"
