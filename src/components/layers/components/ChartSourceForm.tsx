@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft } from 'lucide-react';
+import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft, Trash2 } from 'lucide-react';
 import { Service, LayerInfo } from '@/types/config';
 import { DataSourceItem } from '@/types/dataSource';
 import { ChartConfig, ChartSource, ChartTrace } from '@/types/chart';
@@ -1227,11 +1227,28 @@ export function ChartSourceForm({
                                 })}
                               </div>
                               {selectedTrace && selectedTraceIndex !== null && (
-                                <p className="text-sm font-medium border-t pt-3">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${selectedTraceIndex + 1}`)}</span></p>
+                                <div className="flex items-center justify-between gap-2 border-t pt-2">
+                                  <p className="text-sm font-medium">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${selectedTraceIndex + 1}`)}</span></p>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    title="Remove this column"
+                                    onClick={() => {
+                                      const newTraces = [...(chartConfig.traces || [])];
+                                      newTraces.splice(selectedTraceIndex, 1);
+                                      setChartConfig({ ...chartConfig, traces: newTraces });
+                                      setSelectedTraceIndex(null);
+                                    }}
+                                    className="text-destructive h-7 w-7 p-0"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
                               )}
                               {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
+                          hideRemoveButton
                           trace={selectedTrace}
                           traceIndex={selectedTraceIndex}
                           columns={availableColumns}

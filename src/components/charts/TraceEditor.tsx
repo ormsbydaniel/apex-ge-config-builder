@@ -20,9 +20,11 @@ interface TraceEditorProps {
   hideYColumn?: boolean;
   /** Hide the legend toggle (legend visibility is set in the Legend tab). */
   hideLegendToggle?: boolean;
+  /** Hide the whole header row, including the remove button (parent supplies both). */
+  hideRemoveButton?: boolean;
 }
 
-export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn, hideLegendToggle }: TraceEditorProps) {
+export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn, hideLegendToggle, hideRemoveButton }: TraceEditorProps) {
   const hasLines = trace.mode?.includes('lines') ?? true;
   const hasMarkers = trace.mode?.includes('markers') ?? false;
   const hasFill = trace.fill && trace.fill !== 'none';
@@ -77,14 +79,16 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
   const isFillModified = fillColor !== '#2563eb' || fillOpacity !== 0.3;
 
   return (
-    <div className="space-y-4 p-4 border-l">
+    <div className={`space-y-4 border-l ${hideRemoveButton ? 'px-4 pb-4 pt-1' : 'p-4'}`}>
       {/* Header */}
+      {!hideRemoveButton && (
       <div className="flex items-center justify-between">
         {hideLegendToggle ? <span /> : <div className="font-bold text-sm">Styling settings for "{trace.name || trace.y || `Trace ${traceIndex + 1}`}" data</div>}
         <Button variant="ghost" size="sm" onClick={onRemove} className="text-destructive h-8 px-2">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
+      )}
 
       {/* Y Column and Legend */}
       <div className={`grid ${hideYColumn ? 'grid-cols-[auto_1fr]' : 'grid-cols-[1fr_auto_1fr]'} gap-2 items-center`}>
