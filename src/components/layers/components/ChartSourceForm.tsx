@@ -814,8 +814,8 @@ export function ChartSourceForm({
 
                   <TabsContent value="data" className="mt-0 space-y-6">
             {(sourceType === 'direct' || sourceType === 'service') && (
-              <div className="space-y-2">
-                <Label>How do you want to provide the CSV?</Label>
+              <div className="flex flex-col items-start gap-2">
+                <Label>CSV source:</Label>
                 <div role="radiogroup" className="inline-flex rounded-md border p-0.5 bg-muted/40">
                   {([
                     { value: 'direct', label: 'Direct URL', Icon: Globe },
