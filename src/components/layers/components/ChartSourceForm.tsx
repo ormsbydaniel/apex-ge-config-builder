@@ -378,7 +378,13 @@ export function ChartSourceForm({
 
   // Sample the chosen vector dataset for fields holding per-feature CSV URLs.
   const lookupSource = vectorSources[lookupDatasetIndex];
+  // Parents may pass a fresh array each render; key sampling on content, not identity,
+  // otherwise every render cancels the in-flight read and the spinner never ends.
+  const lookupSourceKey = lookupSource ? JSON.stringify([lookupSource.url, lookupSource.format]) : '';
+  const lookupSourceRef = useRef(lookupSource);
+  lookupSourceRef.current = lookupSource;
   useEffect(() => {
+    const lookupSource = lookupSourceRef.current;
     if (csvMode !== 'lookup' || !lookupSource) return;
     let cancelled = false;
     setLookupLoading(true);
@@ -400,7 +406,7 @@ export function ChartSourceForm({
       }
     })();
     return () => { cancelled = true; };
-  }, [csvMode, lookupSource]);
+  }, [csvMode, lookupSourceKey]);
 
   const lookupSampleUrls = useMemo(
     () => lookupCandidates.find(c => c.name === lookupField)?.urls ?? [],
