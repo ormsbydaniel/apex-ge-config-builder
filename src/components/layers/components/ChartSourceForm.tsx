@@ -933,7 +933,7 @@ export function ChartSourceForm({
 
             {/* URL Input - only for CSV-based sources */}
             {csvMode === 'lookup' && sourceType === 'direct' && (
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {vectorSources.length === 0 ? (
                   <div className="flex items-center gap-2 p-4 border border-dashed rounded-lg text-sm text-muted-foreground">
                     <AlertTriangle className="h-4 w-4 text-destructive" />
@@ -942,70 +942,73 @@ export function ChartSourceForm({
                 ) : (
                   <>
                     {vectorSources.length > 1 && (
-                      <div className="space-y-2">
-                        <Label>Vector dataset</Label>
-                        <Select value={String(lookupDatasetIndex)} onValueChange={(v) => { setLookupDatasetIndex(Number(v)); setDirectUrl(''); }}>
-                          <SelectTrigger><SelectValue /></SelectTrigger>
-                          <SelectContent>
-                            {vectorSources.map((src, i) => (
-                              <SelectItem key={i} value={String(i)}>
-                                {src.url?.split('/').pop()?.split('?')[0] || `Dataset ${i + 1}`}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <p className="text-xs text-muted-foreground">Used to find the field and a sample feature for the preview.</p>
+                      <div className="flex items-start gap-3">
+                        <Label className="w-24 shrink-0 pt-2">Vector dataset:</Label>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <Select value={String(lookupDatasetIndex)} onValueChange={(v) => { setLookupDatasetIndex(Number(v)); setDirectUrl(''); }}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {vectorSources.map((src, i) => (
+                                <SelectItem key={i} value={String(i)}>
+                                  {src.url?.split('/').pop()?.split('?')[0] || `Dataset ${i + 1}`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">Used to find the field and a sample feature for the preview.</p>
+                        </div>
                       </div>
                     )}
-                    <div className="space-y-2">
-                      <div className="flex items-center gap-2">
-                        <Label>Field holding the CSV URL</Label>
-                        {lookupLoading && (
-                          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                            <Loader2 className="h-3 w-3 animate-spin" /> Reading features...
-                          </span>
-                        )}
-                      </div>
-                      {lookupError && (
-                        <p className="text-xs text-destructive">{lookupError} You can type the field name instead.</p>
-                      )}
-                      {lookupCandidates.length > 0 ? (
-                        <Select value={lookupField} onValueChange={(v) => { setLookupField(v); setDirectUrl(''); }}>
-                          <SelectTrigger><SelectValue placeholder="Select a field" /></SelectTrigger>
-                          <SelectContent>
-                            {lookupCandidates.map(c => (
-                              <SelectItem key={c.name} value={c.name}>
-                                <span className="font-mono text-xs">{c.name}</span>
-                                {c.looksLikeUrl && <span className="ml-2 text-[10px] text-primary">URLs found</span>}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      ) : !lookupLoading && (
-                        <Input value={lookupField} onChange={(e) => setLookupField(e.target.value)} placeholder="Property name" />
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        In the Explorer, clicking a feature loads the CSV whose URL is in this field.
-                      </p>
-                    </div>
-                    {lookupField && !lookupLoading && (
-                      <div className="space-y-2">
-                        <Label htmlFor="url">Sample CSV (preview only)</Label>
-                        {lookupSampleUrls.length > 0 ? (
-                          <Select value={directUrl} onValueChange={setDirectUrl}>
-                            <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
+                    <div className="flex items-start gap-3">
+                      <Label className="w-24 shrink-0 pt-2">Field with URL:</Label>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        {lookupLoading ? (
+                          <div className="flex h-9 items-center gap-2 text-xs text-muted-foreground">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading features...
+                          </div>
+                        ) : lookupCandidates.length > 0 ? (
+                          <Select value={lookupField} onValueChange={(v) => { setLookupField(v); setDirectUrl(''); }}>
+                            <SelectTrigger><SelectValue placeholder="Select a field" /></SelectTrigger>
                             <SelectContent>
-                              {lookupSampleUrls.map(u => (
-                                <SelectItem key={u} value={u} className="font-mono text-xs">{u}</SelectItem>
+                              {lookupCandidates.map(c => (
+                                <SelectItem key={c.name} value={c.name}>
+                                  <span className="font-mono text-xs">{c.name}</span>
+                                  {c.looksLikeUrl && <span className="ml-2 text-[10px] text-primary">URLs found</span>}
+                                </SelectItem>
                               ))}
                             </SelectContent>
                           </Select>
                         ) : (
-                          <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
+                          <Input value={lookupField} onChange={(e) => setLookupField(e.target.value)} placeholder="Property name" />
+                        )}
+                        {lookupError && (
+                          <p className="text-xs text-destructive">{lookupError} You can type the field name instead.</p>
                         )}
                         <p className="text-xs text-muted-foreground">
-                          Used to detect columns and draw the preview. It is not saved; each feature supplies its own.
+                          In the Explorer, clicking a feature loads the CSV whose URL is in this field.
                         </p>
+                      </div>
+                    </div>
+                    {lookupField && !lookupLoading && (
+                      <div className="flex items-start gap-3">
+                        <Label htmlFor="url" className="w-24 shrink-0 pt-2">Sample CSV:</Label>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          {lookupSampleUrls.length > 0 ? (
+                            <Select value={directUrl} onValueChange={setDirectUrl}>
+                              <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
+                              <SelectContent>
+                                {lookupSampleUrls.map(u => (
+                                  <SelectItem key={u} value={u} className="font-mono text-xs">{u}</SelectItem>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                          ) : (
+                            <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
+                          )}
+                          <p className="text-xs text-muted-foreground">
+                            Used to detect columns and draw the preview. It is not saved; each feature supplies its own.
+                          </p>
+                        </div>
                       </div>
                     )}
                   </>
