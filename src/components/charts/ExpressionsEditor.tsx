@@ -6,20 +6,28 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { getNextColor } from '@/utils/colorPalettes';
-import { validateExpression } from '@/utils/charts/expression';
+import { validateExpression, type ExpressionPreset } from '@/utils/charts/expression';
 
 interface ExpressionsEditorProps {
   config: ChartConfig;
   columns: string[];
   onConfigChange: (config: ChartConfig) => void;
+  /** Insertable names; defaults to CSV columns other than X. */
+  chips?: string[];
+  /** One-click formulas; unavailable ones are shown disabled with their hint. */
+  presets?: (ExpressionPreset & { available?: boolean })[];
+  intro?: React.ReactNode;
+  placeholder?: string;
+  chipLabel?: string;
 }
 
 /** Calculated traces: standard arithmetic (+ - * / and parentheses) over CSV column names. */
-export function ExpressionsEditor({ config, columns, onConfigChange }: ExpressionsEditorProps) {
+export function ExpressionsEditor({ config, columns, onConfigChange, chips, presets, intro, placeholder, chipLabel }: ExpressionsEditorProps) {
   const traces = config.traces || [];
   const inputRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const lastFocused = useRef<number | null>(null);
-  const cols = columns.filter(c => c !== '' && c !== config.x);
+  const cols = chips ?? columns.filter(c => c !== '' && c !== config.x);
+  const example = placeholder ?? '(B08_mean - B04_mean) / (B08_mean + B04_mean)';
 
   const update = (index: number, patch: Partial<ChartTrace>) => {
     const next = [...traces];
@@ -27,13 +35,13 @@ export function ExpressionsEditor({ config, columns, onConfigChange }: Expressio
     onConfigChange({ ...config, traces: next });
   };
 
-  const add = () => {
+  const add = (preset?: ExpressionPreset) => {
     const trace: ChartTrace = {
       type: 'scatter',
       mode: 'lines+markers',
       connectgaps: true,
-      name: `Expression ${traces.filter(t => typeof t.expression === 'string').length + 1}`,
-      expression: '',
+      name: preset?.name ?? `Expression ${traces.filter(t => typeof t.expression === 'string').length + 1}`,
+      expression: preset?.expression ?? '',
       line: { color: getNextColor(traces), width: 2 },
     };
     lastFocused.current = traces.length;
@@ -68,17 +76,35 @@ export function ExpressionsEditor({ config, columns, onConfigChange }: Expressio
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-4">
         <p className="text-xs text-muted-foreground">
-          Calculated series using column names with <span className="font-mono">+ − × ÷</span> and brackets.
-          They appear in Styling alongside plotted columns.
+          {intro ?? <>Calculated series using column names with <span className="font-mono">+ − × ÷</span> and brackets.
+          They appear in Styling alongside plotted columns.</>}
         </p>
-        <Button type="button" size="sm" variant="outline" onClick={add}>
+        <Button type="button" size="sm" variant="outline" onClick={() => add()}>
           <Plus className="h-4 w-4 mr-1" /> Add expression
         </Button>
       </div>
 
+      {presets && presets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="text-xs text-muted-foreground mr-1">Presets</span>
+          {presets.map(p => (
+            <button
+              key={p.label}
+              type="button"
+              disabled={p.available === false}
+              title={p.available === false ? `${p.hint ?? ''} — bands could not be identified for this data` : p.hint}
+              onClick={() => add(p)}
+              className="rounded-full border px-2 py-0.5 text-[11px] hover:bg-muted disabled:opacity-40 disabled:cursor-not-allowed"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {expressionIndices.length === 0 ? (
         <div className="rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No expressions yet. Add one, e.g. <span className="font-mono">(B08_mean - B04_mean) / (B08_mean + B04_mean)</span>
+          No expressions yet. Add one, e.g. <span className="font-mono">{example}</span>
         </div>
       ) : (
         expressionIndices.map(index => {
@@ -104,7 +130,7 @@ export function ExpressionsEditor({ config, columns, onConfigChange }: Expressio
                 <Input
                   ref={el => { inputRefs.current[index] = el; }}
                   className="h-8 font-mono text-xs"
-                  placeholder="(B08_mean - B04_mean) / (B08_mean + B04_mean)"
+                  placeholder={example}
                   value={expr}
                   onFocus={() => { lastFocused.current = index; }}
                   onChange={e => update(index, { expression: e.target.value })}
@@ -131,7 +157,7 @@ export function ExpressionsEditor({ config, columns, onConfigChange }: Expressio
 
       {expressionIndices.length > 0 && cols.length > 0 && (
         <div className="space-y-1">
-          <Label className="text-xs text-muted-foreground">Click a column to insert it into the formula</Label>
+          <Label className="text-xs text-muted-foreground">{chipLabel ?? 'Click a column to insert it into the formula'}</Label>
           <div className="flex flex-wrap gap-1">
             {cols.map(c => (
               <button

@@ -122,3 +122,97 @@ export function evaluateExpressionColumn(src: string, rows: Record<string, unkno
     return [];
   }
 }
+
+// ============= Band expressions (Pixel values / Pixel time series) =============
+
+/** Print an AST back to text, adding brackets only where needed. */
+export function formatExpression(node: ExprNode): string {
+  const prec = (n: ExprNode) => (n.kind === 'bin' ? (n.op === '+' || n.op === '-' ? 1 : 2) : 3);
+  const f = (n: ExprNode): string => {
+    switch (n.kind) {
+      case 'num': return String(n.value);
+      case 'var': return n.name;
+      case 'neg': return `-${prec(n.arg) < 3 ? `(${f(n.arg)})` : f(n.arg)}`;
+      case 'bin': {
+        const p = prec(n);
+        const l = prec(n.left) < p ? `(${f(n.left)})` : f(n.left);
+        const r = prec(n.right) < p || (prec(n.right) === p && (n.op === '-' || n.op === '/')) ? `(${f(n.right)})` : f(n.right);
+        return `${l} ${n.op} ${r}`;
+      }
+    }
+  };
+  return f(node);
+}
+
+export interface BandAlias { alias: string; band: number }
+
+/**
+ * Names usable for 1-based band N: `band_N`, `BN`, `B0N`, plus identifier-safe
+ * metadata labels (e.g. "B04", "NIR"). Earlier entries win on clashes.
+ */
+export function bandAliases(bandCount: number, labels: string[] = []): BandAlias[] {
+  const out: BandAlias[] = [];
+  const seen = new Set<string>();
+  const push = (alias: string, band: number) => {
+    if (!seen.has(alias)) { seen.add(alias); out.push({ alias, band }); }
+  };
+  for (let n = 1; n <= bandCount; n++) push(`band_${n}`, n);
+  for (let n = 1; n <= bandCount; n++) { push(`B${n}`, n); if (n < 10) push(`B0${n}`, n); }
+  labels.forEach((label, i) => {
+    if (i >= bandCount || !label) return;
+    const id = label.trim().split(/[\s\-():,]+/)[0];
+    if (id && /^[A-Za-z_][A-Za-z0-9_]*$/.test(id)) push(id, i + 1);
+  });
+  return out;
+}
+
+const rewriteVars = (n: ExprNode, map: (name: string) => string): ExprNode =>
+  n.kind === 'var' ? { kind: 'var', name: map(n.name) }
+    : n.kind === 'neg' ? { kind: 'neg', arg: rewriteVars(n.arg, map) }
+      : n.kind === 'bin' ? { ...n, left: rewriteVars(n.left, map), right: rewriteVars(n.right, map) } : n;
+
+/** Rewrite aliases to canonical `band_N` so the saved config needs no band metadata. Returns null when invalid. */
+export function canonicalizeBandExpression(src: string, aliases: BandAlias[]): string | null {
+  try {
+    const lookup = new Map(aliases.map(a => [a.alias, a.band]));
+    let bad = false;
+    const out = rewriteVars(parseExpression(src), name => {
+      const b = lookup.get(name);
+      if (b === undefined) bad = true;
+      return `band_${b}`;
+    });
+    return bad ? null : formatExpression(out);
+  } catch {
+    return null;
+  }
+}
+
+/** Sorted 1-based bands referenced by a canonical expression. */
+export function referencedBands(src: string): number[] {
+  try {
+    return [...expressionVariables(parseExpression(src))]
+      .map(v => /^band_(\d+)$/.exec(v)?.[1]).filter((x): x is string => !!x).map(Number)
+      .sort((a, b) => a - b);
+  } catch {
+    return [];
+  }
+}
+
+/** Element-wise spectral transform: `band` stands for each sampled band value. */
+export function evaluateSpectralExpression(src: string, values: number[]): (number | null)[] {
+  try {
+    const ast = parseExpression(src);
+    return values.map(v => evaluateExpression(ast, { band: v }));
+  } catch {
+    return [];
+  }
+}
+
+export interface ExpressionPreset { label: string; name: string; expression: string; hint?: string }
+
+/** One-click spectral (per-band) transforms; need no sensor knowledge. */
+export const SPECTRAL_EXPRESSION_PRESETS: ExpressionPreset[] = [
+  { label: 'DN → reflectance', name: 'Reflectance', expression: 'band / 10000', hint: 'Divide by 10 000' },
+  { label: 'Percentage', name: 'Percent', expression: 'band * 100', hint: 'Multiply by 100' },
+  { label: '× 1000', name: 'Scaled', expression: 'band * 1000', hint: 'Multiply by 1000' },
+];

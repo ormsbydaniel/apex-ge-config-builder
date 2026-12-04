@@ -10,6 +10,7 @@ export interface ChartSource {
   field?: string;    // For lookupURL type
   fields?: string[]; // For inline type — vector dataset properties to chart
   bandIndex?: number; // For pixelTimeSeries type — zero-based band sampled from each COG
+  bands?: number[];   // For pixelTimeSeries — 1-based bands that expression traces (band_N) need sampled per date
   format?: 'csv' | 'json';
   label?: string;
   [key: string]: unknown;

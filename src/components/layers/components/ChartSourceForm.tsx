@@ -14,6 +14,8 @@ import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
 import { Dialog as ServicePickerDialog, DialogContent as ServicePickerContent, DialogHeader as ServicePickerHeader, DialogTitle as ServicePickerTitle, DialogDescription as ServicePickerDescription } from '@/components/ui/dialog';
 import { ExpressionsEditor } from '@/components/charts/ExpressionsEditor';
+import { bandAliases, canonicalizeBandExpression, referencedBands, SPECTRAL_EXPRESSION_PRESETS } from '@/utils/charts/expression';
+import { timeSeriesIndexPresets } from '@/utils/charts/bandPresets';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
@@ -584,14 +586,31 @@ export function ChartSourceForm({
         return;
       }
 
+      // Expression traces are saved with canonical band_N names so the viewer needs no band metadata
+      const aliases = bandAliases(Math.max(tsBandCount, 1));
+      let invalidExpression: string | null = null;
+      const tsTraces = (chartConfig.traces || []).map(t => {
+        if (typeof t.expression !== 'string') return t;
+        const canonical = canonicalizeBandExpression(t.expression, aliases);
+        if (canonical === null) invalidExpression = t.name || t.expression;
+        return { ...t, expression: canonical ?? t.expression };
+      });
+      if (invalidExpression) {
+        toast({ title: "Invalid expression", description: `Fix the formula for "${invalidExpression}" in Expressions.`, variant: "destructive" });
+        return;
+      }
+      const exprBands = [...new Set(tsTraces.flatMap(t => typeof t.expression === 'string' ? referencedBands(t.expression) : []))].sort((a, b) => a - b);
+
       const chartSource: ChartSource = {
         type: 'pixelTimeSeries',
         bandIndex: timeSeriesBandIndex,
+        ...(exprBands.length > 0 && { bands: exprBands }),
         ...(chartLabel.trim() && { label: chartLabel.trim() })
       };
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
+        traces: tsTraces,
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
@@ -751,8 +770,8 @@ export function ChartSourceForm({
   const isFieldValuesMode = sourceType === 'fieldValues';
   const isTimeSeriesMode = sourceType === 'pixelTimeSeries';
   const isTimeSeriesReady = isTimeSeriesMode && canUseTimeSeries;
-  const showExpressions = !isFieldValuesMode && !isTimeSeriesMode && sourceType !== 'pixelValues'
-    && displayType !== 'pie' && displayType !== 'histogram';
+  const showExpressions = !isFieldValuesMode && displayType !== 'pie' && displayType !== 'histogram';
+  const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1)) : [];
   const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const selectedTrace = chartConfig.traces?.[selectedTraceIndex];
@@ -1264,7 +1283,31 @@ export function ChartSourceForm({
 
                   {showExpressions && (
                     <TabsContent value="expressions" className="mt-0 space-y-4">
-                      <ExpressionsEditor config={chartConfig} columns={availableColumns} onConfigChange={setChartConfig} />
+                      {sourceType === 'pixelValues' ? (
+                        <ExpressionsEditor
+                          config={chartConfig}
+                          columns={['band']}
+                          chips={['band']}
+                          chipLabel="Click to insert the band value"
+                          placeholder="band * 1000"
+                          presets={SPECTRAL_EXPRESSION_PRESETS}
+                          intro={<>Transforms every sampled band value; use <span className="font-mono">band</span> with <span className="font-mono">+ − × ÷</span> and brackets.</>}
+                          onConfigChange={setChartConfig}
+                        />
+                      ) : isTimeSeriesMode ? (
+                        <ExpressionsEditor
+                          config={chartConfig}
+                          columns={tsAliases.map(a => a.alias)}
+                          chips={tsAliases.filter(a => a.alias.startsWith('band_')).map(a => a.alias)}
+                          chipLabel="Click a band to insert it (B4 or B04 also work)"
+                          placeholder="(band_3 + band_4) / (band_4 - band_3)"
+                          presets={timeSeriesIndexPresets(Math.max(tsBandCount, 1))}
+                          intro={<>Combines bands at each date with <span className="font-mono">+ − × ÷</span> and brackets. The Explorer samples every referenced band from each dated dataset.</>}
+                          onConfigChange={setChartConfig}
+                        />
+                      ) : (
+                        <ExpressionsEditor config={chartConfig} columns={availableColumns} onConfigChange={setChartConfig} />
+                      )}
                     </TabsContent>
                   )}
 
