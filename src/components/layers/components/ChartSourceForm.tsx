@@ -1276,29 +1276,10 @@ export function ChartSourceForm({
                         <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
                       )}
 
-                      {chartConfig.traces && chartConfig.traces.length > 0 && (
-                        <div className="space-y-3">
-                          <Label className="text-sm font-medium">Trace Styling</Label>
-                          {chartConfig.traces.map((trace, i) => (
-                            <div key={i} className="flex items-center gap-2 text-sm">
-                              <span className="text-muted-foreground">{trace.name || `Trace ${i + 1}`}</span>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-xs ml-auto"
-                                onClick={() => setSelectedTraceIndex(i)}
-                              >
-                                Edit
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
                       {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
+                          hideRemoveButton
                           trace={selectedTrace}
                           traceIndex={selectedTraceIndex}
                           columns={timeSeriesDates}
@@ -1330,29 +1311,10 @@ export function ChartSourceForm({
                       )}
 
                       {/* Trace styling only - no column pickers needed */}
-                      {chartConfig.traces && chartConfig.traces.length > 0 && (
-                        <div className="space-y-3">
-                          <Label className="text-sm font-medium">Trace Styling</Label>
-                          {chartConfig.traces.map((trace, i) => (
-                            <div key={i} className="flex items-center gap-2 text-sm">
-                              <span className="text-muted-foreground">{trace.name || `Trace ${i + 1}`}</span>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-xs ml-auto"
-                                onClick={() => setSelectedTraceIndex(i)}
-                              >
-                                Edit
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
                       {selectedTrace && selectedTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
+                          hideRemoveButton
                           trace={selectedTrace}
                           traceIndex={selectedTraceIndex}
                           columns={bandLabels}
