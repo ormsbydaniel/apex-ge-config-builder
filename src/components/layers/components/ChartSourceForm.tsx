@@ -48,6 +48,8 @@ import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp,
 import { sampleSourceData } from '@/utils/vectorStyle/sampleSourceData';
 import { rankLookupFields, type LookupFieldCandidate } from '@/utils/charts/lookupUrl';
 import { BandLabelEditorDialog } from './BandLabelEditorDialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { HelpCircle } from 'lucide-react';
 import { FieldSelectorDialog } from '@/components/charts/FieldSelectorDialog';
 
 interface ChartSourceFormProps {
@@ -120,6 +122,7 @@ export function ChartSourceForm({
   const [lookupDatasetIndex, setLookupDatasetIndex] = useState(0);
   const [lookupCandidates, setLookupCandidates] = useState<LookupFieldCandidate[]>([]);
   const [lookupLoading, setLookupLoading] = useState(false);
+  const [showSamplePicker, setShowSamplePicker] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [chartTitle, setChartTitle] = useState(editingChart?.title || '');
   const [chartSubtitle, setChartSubtitle] = useState(editingChart?.subtitle || '');
@@ -960,7 +963,9 @@ export function ChartSourceForm({
                       </div>
                     )}
                     <div className="flex items-start gap-3">
-                      <Label className="w-24 shrink-0 pt-2">Field with URL:</Label>
+                      <Label className="w-24 shrink-0 pt-2 flex items-center gap-1">Field with URL:
+                        <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="About Field with URL" className="text-muted-foreground hover:text-foreground"><HelpCircle className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">In the Explorer, clicking a feature loads the CSV whose URL is in this field.</TooltipContent></Tooltip></TooltipProvider>
+                      </Label>
                       <div className="min-w-0 flex-1 space-y-1">
                         {lookupLoading ? (
                           <div className="flex h-9 items-center gap-2 text-xs text-muted-foreground">
@@ -984,14 +989,19 @@ export function ChartSourceForm({
                         {lookupError && (
                           <p className="text-xs text-destructive">{lookupError} You can type the field name instead.</p>
                         )}
-                        <p className="text-xs text-muted-foreground">
-                          In the Explorer, clicking a feature loads the CSV whose URL is in this field.
-                        </p>
+                        {lookupField && !lookupLoading && lookupSampleUrls.length > 0 && directUrl && !showSamplePicker && (
+                          <p className="text-xs text-muted-foreground">
+                            Previewing feature #{Math.max(1, lookupSampleUrls.indexOf(directUrl) + 1)} ·{' '}
+                            <button type="button" className="text-primary hover:underline" onClick={() => setShowSamplePicker(true)}>Change sample</button>
+                          </p>
+                        )}
                       </div>
                     </div>
-                    {lookupField && !lookupLoading && (
+                    {lookupField && !lookupLoading && (showSamplePicker || lookupSampleUrls.length === 0 || !directUrl) && (
                       <div className="flex items-start gap-3">
-                        <Label htmlFor="url" className="w-24 shrink-0 pt-2">Sample CSV:</Label>
+                        <Label htmlFor="url" className="w-24 shrink-0 pt-2 flex items-center gap-1">Sample CSV:
+                        <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="About Sample CSV" className="text-muted-foreground hover:text-foreground"><HelpCircle className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Used to detect columns and draw the preview. It is not saved; each feature supplies its own.</TooltipContent></Tooltip></TooltipProvider>
+                      </Label>
                         <div className="min-w-0 flex-1 space-y-1">
                           {lookupSampleUrls.length > 0 ? (
                             <Select value={directUrl} onValueChange={setDirectUrl}>
@@ -1005,9 +1015,6 @@ export function ChartSourceForm({
                           ) : (
                             <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
                           )}
-                          <p className="text-xs text-muted-foreground">
-                            Used to detect columns and draw the preview. It is not saved; each feature supplies its own.
-                          </p>
                         </div>
                       </div>
                     )}
