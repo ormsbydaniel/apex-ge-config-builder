@@ -52,6 +52,8 @@ const ChartTraceSchema = z.object({
   line: TraceLineSchema.optional(),
   marker: TraceMarkerSchema.optional(),
   showlegend: z.boolean().optional(),
+  expression: z.string().optional(),
+  connectgaps: z.boolean().optional(),
 }).passthrough();
 
 // Chart font schema

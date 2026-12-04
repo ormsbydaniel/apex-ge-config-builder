@@ -65,6 +65,9 @@ export interface ChartTrace {
   bar?: TraceBar;
   histogram?: TraceHistogram;
   showlegend?: boolean;
+  /** Arithmetic over CSV column names, computed per row instead of reading `y` */
+  expression?: string;
+  connectgaps?: boolean;
   [key: string]: unknown;
 }
 

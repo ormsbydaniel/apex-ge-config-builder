@@ -82,7 +82,7 @@ export function CsvColumnPicker({ config, columns, numericColumns = [], onConfig
           })}
         </div>
         <p className="text-xs text-muted-foreground">
-          {traces.length} column{traces.length !== 1 ? 's' : ''} plotted. Set colours and line styles in the Styling tab.
+          {traces.filter(t => t.y).length} column{traces.filter(t => t.y).length !== 1 ? 's' : ''} plotted. Set colours and line styles in the Styling tab.
         </p>
       </div>
     </div>

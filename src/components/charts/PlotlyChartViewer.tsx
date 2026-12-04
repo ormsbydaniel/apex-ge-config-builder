@@ -7,6 +7,7 @@ const Plot = ((PlotImport as any)?.default ?? PlotImport) as typeof PlotImport;
 import { ChartConfig } from '@/types/chart';
 import { ParsedCSVData } from '@/utils/csvParser';
 import { applyBarLayout, buildSeriesTrace } from '@/utils/charts/plotlySeries';
+import { evaluateExpressionColumn } from '@/utils/charts/expression';
 
 /**
  * Convert date string from DD-MM-YYYY format to YYYY-MM-DD (ISO format)
@@ -226,7 +227,9 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
           trace,
           index,
           xData,
-          trace.y ? workingData.data.map(row => row[trace.y!]) : []
+          typeof trace.expression === 'string' && trace.expression.trim()
+            ? evaluateExpressionColumn(trace.expression, workingData.data as Record<string, unknown>[])
+            : trace.y ? workingData.data.map(row => row[trace.y!]) : []
         );
       }
 

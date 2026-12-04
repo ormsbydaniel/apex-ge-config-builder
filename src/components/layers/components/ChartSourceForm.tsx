@@ -13,6 +13,7 @@ import { useConfig } from '@/contexts/ConfigContext';
 import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
 import { Dialog as ServicePickerDialog, DialogContent as ServicePickerContent, DialogHeader as ServicePickerHeader, DialogTitle as ServicePickerTitle, DialogDescription as ServicePickerDescription } from '@/components/ui/dialog';
+import { ExpressionsEditor } from '@/components/charts/ExpressionsEditor';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
@@ -750,6 +751,8 @@ export function ChartSourceForm({
   const isFieldValuesMode = sourceType === 'fieldValues';
   const isTimeSeriesMode = sourceType === 'pixelTimeSeries';
   const isTimeSeriesReady = isTimeSeriesMode && canUseTimeSeries;
+  const showExpressions = !isFieldValuesMode && !isTimeSeriesMode && sourceType !== 'pixelValues'
+    && displayType !== 'pie' && displayType !== 'histogram';
   const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const selectedTrace = chartConfig.traces?.[selectedTraceIndex];
@@ -858,6 +861,7 @@ export function ChartSourceForm({
               <TabsList>
                 <TabsTrigger value="title">Chart Title</TabsTrigger>
                 <TabsTrigger value="data">Data Sources</TabsTrigger>
+                {showExpressions && <TabsTrigger value="expressions">Expressions</TabsTrigger>}
                 <TabsTrigger value="styling">Styling</TabsTrigger>
                 <TabsTrigger value="axes">Axes</TabsTrigger>
                 <TabsTrigger value="legend">Legend</TabsTrigger>
@@ -1257,6 +1261,12 @@ export function ChartSourceForm({
                       </div>
                     )}
                   </TabsContent>
+
+                  {showExpressions && (
+                    <TabsContent value="expressions" className="mt-0 space-y-4">
+                      <ExpressionsEditor config={chartConfig} columns={availableColumns} onConfigChange={setChartConfig} />
+                    </TabsContent>
+                  )}
 
                   <TabsContent value="styling" className="mt-0 space-y-4">
                     {!showConfig ? (
