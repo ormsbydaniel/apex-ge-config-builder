@@ -1,0 +1,43 @@
+import { ChartTrace } from '@/types/chart';
+import { Button } from '@/components/ui/button';
+
+interface TraceStyleSelectorProps {
+  traces: ChartTrace[];
+  selectedIndex: number | null;
+  onSelect: (index: number) => void;
+}
+
+/** All plotted traces share the same styling selection, including expressions. */
+export function TraceStyleSelector({ traces, selectedIndex, onSelect }: TraceStyleSelectorProps) {
+  return (
+    <div className="flex flex-wrap gap-2" aria-label="Trace styling">
+      {traces.map((trace, index) => {
+        const active = selectedIndex === index;
+        const name = String(trace.name || trace.y || `Trace ${index + 1}`);
+        const color = trace.type === 'bar'
+          ? trace.marker?.color || trace.line?.color
+          : trace.line?.color || trace.marker?.color;
+        const traceColor = typeof color === 'string' ? color : 'hsl(var(--primary))';
+        return (
+          <Button
+            key={index}
+            type="button"
+            variant="outline"
+            size="sm"
+            aria-pressed={active}
+            onClick={() => onSelect(index)}
+            title={name}
+            className={`max-w-[14rem] gap-1.5 rounded-full border-2 px-3 py-1 h-auto text-xs text-foreground ${active ? 'shadow-sm' : 'opacity-80 hover:opacity-100'}`}
+            style={{
+              backgroundColor: `color-mix(in srgb, ${traceColor} 25%, transparent)`,
+              borderColor: active ? `color-mix(in srgb, ${traceColor} 70%, hsl(var(--foreground)))` : 'transparent',
+            }}
+          >
+            <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: traceColor }} />
+            <span className="truncate">{name}</span>
+          </Button>
+        );
+      })}
+    </div>
+  );
+}

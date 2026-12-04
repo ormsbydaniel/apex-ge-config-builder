@@ -23,3 +23,4 @@
 - Lookup URL charts save `{ type: 'lookupURL', field }` with no `url`; the sample feature URL used for column detection and preview stays in memory, because the viewer fetches `url` first and would ignore the per-feature field.
 - Chart trace expressions are parsed and evaluated only by `src/utils/charts/expression.ts` (standard arithmetic only, no eval), so the editor's validation and the preview compute identical values.
 - Pixel chart expressions: spectral (`pixelValues`) traces use the single variable `band` element-wise; time-series traces are saved with canonical `band_N` names (aliases B4/B04/labels rewritten on save) plus `sources[0].bands`, so the viewer needs no band metadata to know what to sample.
+- Use `TraceStyleSelector` for CSV and multi-trace pixel chart styling, including expressions, so every plotted trace can be selected without adding irrelevant column controls.

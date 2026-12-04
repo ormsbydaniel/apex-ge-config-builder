@@ -21,6 +21,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
 import { CsvColumnPicker } from '@/components/charts/CsvColumnPicker';
 import { TraceEditor } from '@/components/charts/TraceEditor';
+import { TraceStyleSelector } from '@/components/charts/TraceStyleSelector';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
@@ -774,7 +775,10 @@ export function ChartSourceForm({
   const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1)) : [];
   const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
-  const selectedTrace = chartConfig.traces?.[selectedTraceIndex];
+  const stylingTraceIndex = selectedTraceIndex !== null && chartConfig.traces?.[selectedTraceIndex]
+    ? selectedTraceIndex
+    : (chartConfig.traces?.length ? 0 : null);
+  const selectedTrace = stylingTraceIndex !== null ? chartConfig.traces?.[stylingTraceIndex] : undefined;
 
   if (page === 1) {
     return (
@@ -1329,22 +1333,25 @@ export function ChartSourceForm({
                         <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
                       )}
 
-                      {selectedTrace && selectedTraceIndex !== null && (
+                      {(chartConfig.traces?.length ?? 0) > 1 && (
+                        <TraceStyleSelector traces={chartConfig.traces || []} selectedIndex={stylingTraceIndex} onSelect={setSelectedTraceIndex} />
+                      )}
+                      {selectedTrace && stylingTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
                           hideRemoveButton
                           trace={selectedTrace}
-                          traceIndex={selectedTraceIndex}
+                          traceIndex={stylingTraceIndex}
                           columns={timeSeriesDates}
                           hideYColumn
                           onUpdate={(updatedTrace) => {
                             const newTraces = [...(chartConfig.traces || [])];
-                            newTraces[selectedTraceIndex] = updatedTrace;
+                            newTraces[stylingTraceIndex] = updatedTrace;
                             setChartConfig({ ...chartConfig, traces: newTraces });
                           }}
                           onRemove={() => {
                             const newTraces = [...(chartConfig.traces || [])];
-                            newTraces.splice(selectedTraceIndex, 1);
+                            newTraces.splice(stylingTraceIndex, 1);
                             setChartConfig({ ...chartConfig, traces: newTraces });
                             setSelectedTraceIndex(null);
                           }}
@@ -1364,22 +1371,25 @@ export function ChartSourceForm({
                       )}
 
                       {/* Trace styling only - no column pickers needed */}
-                      {selectedTrace && selectedTraceIndex !== null && (
+                      {(chartConfig.traces?.length ?? 0) > 1 && (
+                        <TraceStyleSelector traces={chartConfig.traces || []} selectedIndex={stylingTraceIndex} onSelect={setSelectedTraceIndex} />
+                      )}
+                      {selectedTrace && stylingTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
                           hideRemoveButton
                           trace={selectedTrace}
-                          traceIndex={selectedTraceIndex}
+                          traceIndex={stylingTraceIndex}
                           columns={bandLabels}
                           hideYColumn
                           onUpdate={(updatedTrace) => {
                             const newTraces = [...(chartConfig.traces || [])];
-                            newTraces[selectedTraceIndex] = updatedTrace;
+                            newTraces[stylingTraceIndex] = updatedTrace;
                             setChartConfig({ ...chartConfig, traces: newTraces });
                           }}
                           onRemove={() => {
                             const newTraces = [...(chartConfig.traces || [])];
-                            newTraces.splice(selectedTraceIndex, 1);
+                            newTraces.splice(stylingTraceIndex, 1);
                             setChartConfig({ ...chartConfig, traces: newTraces });
                             setSelectedTraceIndex(null);
                           }}
@@ -1400,46 +1410,19 @@ export function ChartSourceForm({
                           ) : (
                             <div className="space-y-3">
                               <div className="space-y-1">
-                                <Label className="text-sm font-medium">Plotted columns</Label>
-                                <p className="text-xs text-muted-foreground">Pick a column to edit its style below.</p>
+                                <Label className="text-sm font-medium">Traces</Label>
                               </div>
-                              <div className="flex flex-wrap gap-2" role="tablist" aria-label="Plotted columns">
-                                {chartConfig.traces!.map((trace, i) => {
-                                  const active = selectedTraceIndex === i;
-                                  const name = String(trace.name || trace.y || `Trace ${i + 1}`);
-                                  return (
-                                    <button
-                                      key={i}
-                                      type="button"
-                                      role="tab"
-                                      aria-selected={active}
-                                      onClick={() => setSelectedTraceIndex(i)}
-                                      title={name}
-                                      className={`inline-flex max-w-[14rem] items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-medium text-foreground transition-all ${active ? 'shadow-sm' : 'border-transparent opacity-80 hover:opacity-100'}`}
-                                      style={(() => {
-                                        const c = ((trace.type === 'bar' ? trace.marker?.color || trace.line?.color : trace.line?.color || trace.marker?.color) || '#2563eb') as string;
-                                        return {
-                                          backgroundColor: `color-mix(in srgb, ${c} 25%, transparent)`,
-                                          borderColor: active ? `color-mix(in srgb, ${c} 70%, hsl(var(--foreground)))` : 'transparent',
-                                        };
-                                      })()}
-                                    >
-                                      <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: (trace.type === 'bar' ? trace.marker?.color || trace.line?.color : trace.line?.color || trace.marker?.color) as string | undefined }} />
-                                      <span className="truncate">{name}</span>
-                                    </button>
-                                  );
-                                })}
-                              </div>
-                              {selectedTrace && selectedTraceIndex !== null && (
+                              <TraceStyleSelector traces={chartConfig.traces || []} selectedIndex={stylingTraceIndex} onSelect={setSelectedTraceIndex} />
+                              {selectedTrace && stylingTraceIndex !== null && (
                                 <div className="flex items-center justify-between gap-2 border-t pt-2">
-                                  <p className="text-sm font-medium">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${selectedTraceIndex + 1}`)}</span></p>
+                                  <p className="text-sm font-medium">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${stylingTraceIndex + 1}`)}</span></p>
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    title="Remove this column"
+                                    title="Remove this trace"
                                     onClick={() => {
                                       const newTraces = [...(chartConfig.traces || [])];
-                                      newTraces.splice(selectedTraceIndex, 1);
+                                      newTraces.splice(stylingTraceIndex, 1);
                                       setChartConfig({ ...chartConfig, traces: newTraces });
                                       setSelectedTraceIndex(null);
                                     }}
@@ -1449,21 +1432,22 @@ export function ChartSourceForm({
                                   </Button>
                                 </div>
                               )}
-                              {selectedTrace && selectedTraceIndex !== null && (
+                              {selectedTrace && stylingTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
                           hideRemoveButton
                           trace={selectedTrace}
-                          traceIndex={selectedTraceIndex}
+                          traceIndex={stylingTraceIndex}
                           columns={availableColumns}
+                          hideYColumn={typeof selectedTrace.expression === 'string'}
                           onUpdate={(updatedTrace) => {
                             const newTraces = [...(chartConfig.traces || [])];
-                            newTraces[selectedTraceIndex] = updatedTrace;
+                            newTraces[stylingTraceIndex] = updatedTrace;
                             setChartConfig({ ...chartConfig, traces: newTraces });
                           }}
                           onRemove={() => {
                             const newTraces = [...(chartConfig.traces || [])];
-                            newTraces.splice(selectedTraceIndex, 1);
+                            newTraces.splice(stylingTraceIndex, 1);
                             setChartConfig({ ...chartConfig, traces: newTraces });
                             setSelectedTraceIndex(null);
                           }}
