@@ -1004,7 +1004,7 @@ export function ChartSourceForm({
                       </Label>
                         <div className="min-w-0 flex-1 space-y-1">
                           {lookupSampleUrls.length > 0 ? (
-                            <Select value={directUrl} onValueChange={setDirectUrl}>
+                            <Select value={directUrl} onValueChange={(v) => { setDirectUrl(v); setShowSamplePicker(false); }}>
                               <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
                               <SelectContent>
                                 {lookupSampleUrls.map(u => (
