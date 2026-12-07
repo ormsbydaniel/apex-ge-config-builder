@@ -1,7 +1,7 @@
 /**
  * Safe arithmetic expressions for chart traces, e.g.
  * "(B08_mean - B04_mean) / (B08_mean + B04_mean)".
- * Supports numbers, column identifiers, + - * /, unary minus and parentheses only.
+ * Supports numbers, bare or bracketed column identifiers, + - * /, unary minus and parentheses only.
  */
 export type ExprNode =
   | { kind: 'num'; value: number }
@@ -11,12 +11,35 @@ export type ExprNode =
 
 type Token = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
+/** Quote column names that would otherwise be numbers or arithmetic syntax. */
+export function formatColumnReference(name: string): string {
+  return /^[A-Za-z_][A-Za-z0-9_.]*$/.test(name) ? name : `[${name.replace(/\]/g, ']]')}]`;
+}
+
 function tokenize(src: string): Token[] {
   const out: Token[] = [];
   let i = 0;
   while (i < src.length) {
     const c = src[i];
     if (/\s/.test(c)) { i++; continue; }
+    if (c === '[') {
+      const start = i++;
+      let name = '';
+      let closed = false;
+      while (i < src.length) {
+        if (src[i] === ']') {
+          if (src[i + 1] === ']') { name += ']'; i += 2; continue; }
+          i++;
+          closed = true;
+          break;
+        }
+        name += src[i++];
+      }
+      if (!closed) throw new Error(`Missing closing bracket at position ${start + 1}`);
+      if (!name) throw new Error('Column reference is empty');
+      out.push({ t: 'id', v: name });
+      continue;
+    }
     if ('+-*/()'.includes(c)) { out.push({ t: 'op', v: c }); i++; continue; }
     const num = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(src.slice(i));
     if (num) { out.push({ t: 'num', v: parseFloat(num[0]) }); i += num[0].length; continue; }
@@ -32,7 +55,7 @@ export function parseExpression(src: string): ExprNode {
   if (tokens.length === 0) throw new Error('Expression is empty');
   let p = 0;
   const peek = () => tokens[p];
-  const isOp = (v: string) => peek()?.t === 'op' && peek()!.v === v;
+    const isOp = (v: string) => { const token = peek(); return token?.t === 'op' && token.v === v; };
 
   const primary = (): ExprNode => {
     const tok = peek();
@@ -131,7 +154,7 @@ export function formatExpression(node: ExprNode): string {
   const f = (n: ExprNode): string => {
     switch (n.kind) {
       case 'num': return String(n.value);
-      case 'var': return n.name;
+      case 'var': return formatColumnReference(n.name);
       case 'neg': return `-${prec(n.arg) < 3 ? `(${f(n.arg)})` : f(n.arg)}`;
       case 'bin': {
         const p = prec(n);

@@ -6,7 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { getNextColor } from '@/utils/colorPalettes';
-import { validateExpression, type ExpressionPreset } from '@/utils/charts/expression';
+import { formatColumnReference, validateExpression, type ExpressionPreset } from '@/utils/charts/expression';
 
 interface ExpressionsEditorProps {
   config: ChartConfig;
@@ -59,11 +59,12 @@ export function ExpressionsEditor({ config, columns, onConfigChange, chips, pres
     const current = String(traces[index].expression ?? '');
     const start = el?.selectionStart ?? current.length;
     const end = el?.selectionEnd ?? current.length;
-    const nextText = current.slice(0, start) + column + current.slice(end);
+    const reference = formatColumnReference(column);
+    const nextText = current.slice(0, start) + reference + current.slice(end);
     update(index, { expression: nextText });
     requestAnimationFrame(() => {
       el?.focus();
-      const pos = start + column.length;
+      const pos = start + reference.length;
       el?.setSelectionRange(pos, pos);
     });
   };
