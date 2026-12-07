@@ -48,7 +48,7 @@ async function resolveCogUrl(source: DataSourceItem): Promise<string> {
 }
 import { fetchCogCenterPixel } from '@/utils/cogSamplePixel';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp, Link2 } from 'lucide-react';
+import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp, Link2, Copy } from 'lucide-react';
 import { sampleSourceData } from '@/utils/vectorStyle/sampleSourceData';
 import { rankLookupFields, type LookupFieldCandidate } from '@/utils/charts/lookupUrl';
 import { BandLabelEditorDialog } from './BandLabelEditorDialog';
@@ -763,6 +763,17 @@ export function ChartSourceForm({
     onCancel();
   };
 
+  const handleCopySampleUrl = async () => {
+    const url = directUrl.trim();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'URL copied', description: 'Paste it into a browser tab to inspect the CSV.' });
+    } catch {
+      toast({ title: 'Copy failed', description: 'Could not copy the sample CSV URL.', variant: 'destructive' });
+    }
+  };
+
   const isEditing = editingChart !== undefined && editingIndex !== undefined;
   const displayType = getDisplayType();
   const hasUrl = directUrl.trim() !== '';
@@ -1017,9 +1028,12 @@ export function ChartSourceForm({
                           <p className="text-xs text-destructive">{lookupError} You can type the field name instead.</p>
                         )}
                         {lookupField && !lookupLoading && lookupSampleUrls.length > 0 && directUrl && !showSamplePicker && (
-                          <p className="text-xs text-muted-foreground">
-                            Previewing feature #{Math.max(1, lookupSampleUrls.indexOf(directUrl) + 1)} ·{' '}
-                            <button type="button" className="text-primary hover:underline" onClick={() => setShowSamplePicker(true)}>Change sample</button>
+                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>
+                              Previewing feature #{Math.max(1, lookupSampleUrls.indexOf(directUrl) + 1)} ·{' '}
+                              <button type="button" className="text-primary hover:underline" onClick={() => setShowSamplePicker(true)}>Change sample</button>
+                            </span>
+                            <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="Copy sample CSV URL to clipboard" onClick={handleCopySampleUrl} className="text-muted-foreground hover:text-foreground"><Copy className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Copy the sample CSV URL to paste into a browser tab.</TooltipContent></Tooltip></TooltipProvider>
                           </p>
                         )}
                       </div>
@@ -1030,18 +1044,23 @@ export function ChartSourceForm({
                         <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="About Sample CSV" className="text-muted-foreground hover:text-foreground"><HelpCircle className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Used to detect columns and draw the preview. It is not saved; each feature supplies its own.</TooltipContent></Tooltip></TooltipProvider>
                       </Label>
                         <div className="min-w-0 flex-1 space-y-1">
-                          {lookupSampleUrls.length > 0 ? (
-                            <Select value={directUrl} onValueChange={(v) => { setDirectUrl(v); setShowSamplePicker(false); }}>
-                              <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
-                              <SelectContent>
-                                {lookupSampleUrls.map(u => (
-                                  <SelectItem key={u} value={u} className="font-mono text-xs">{u}</SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                          ) : (
-                            <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
-                          )}
+                          <div className="flex items-center gap-1">
+                            <div className="min-w-0 flex-1">
+                              {lookupSampleUrls.length > 0 ? (
+                                <Select value={directUrl} onValueChange={(v) => { setDirectUrl(v); setShowSamplePicker(false); }}>
+                                  <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
+                                  <SelectContent>
+                                    {lookupSampleUrls.map(u => (
+                                      <SelectItem key={u} value={u} className="font-mono text-xs">{u}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
+                              )}
+                            </div>
+                            <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Copy sample CSV URL to clipboard" onClick={handleCopySampleUrl} className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"><Copy className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Copy the sample CSV URL to paste into a browser tab.</TooltipContent></Tooltip></TooltipProvider>
+                          </div>
                         </div>
                       </div>
                     )}
