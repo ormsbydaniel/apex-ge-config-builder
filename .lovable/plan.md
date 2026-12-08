@@ -15,10 +15,8 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 1. Brackets everywhere in expressions
    - Column and band chips always insert `[name]`.
    - Validation reports a bare name with the same hint the Explorer gives ("write it as [B08_mean]").
-   - On load, wrap bare names in existing expressions in brackets so older charts keep working.
 2. Spectral (pixel values) variables
    - Chips become `[value]` and `[band]`; presets become `[value] / 10000`, `[value] * 100`, `[value] * 1000`.
-   - On load, rewrite a legacy bare `band` (meaning the value) to `[value]`.
    - Never save `y` on pixel-values traces.
 3. Time-series band per trace
    - Each trace chooses "Band" (saves `y`) or "Expression" (saves `expression`, no `y`).
@@ -51,7 +49,7 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 ## Technical details
 
 - New or changed fields (`y` on pixel traces, `sortRows`, `errorY`, sampling fields, `bandNames`) go through `src/schemas/configSchema.ts`, `src/types/chart.ts` / `src/types/dataSource.ts` and `src/hooks/useValidatedConfig.ts` together; remove `bands` from ChartSource the same way, keeping it readable on load.
-- `src/utils/charts/expression.ts`: tokenizer rejects bare identifiers in saved output; `formatExpression` always brackets; add pure migration helpers (bare → bracketed, spectral `band` → `[value]`, `bandIndex`/source `band` → trace `y`) applied on load, draft restore and donor import, with unit tests.
+- `src/utils/charts/expression.ts`: tokenizer rejects bare identifiers in saved output; `formatExpression` always brackets; no expression migration is needed because no saved configs use expressions yet; add one pure helper (`bandIndex`/source `band` → trace `y`) applied on load, draft restore and donor import, with unit tests.
 - `canonicalizeBandExpression` changes from rewriting to validating references against detected band names and band count.
 - `PlotlyChartViewer.tsx`: apply `sortRows` and `errorY` in the CSV and Lookup URL builders; time-series preview builds one series per trace.
 - Update AGENTS.md rules on bracket formatting and pixel band references, replacing the earlier ones.
