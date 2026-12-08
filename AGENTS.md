@@ -25,3 +25,4 @@
 - Pixel chart expressions follow CHARTS.md: `pixelValues` traces use only `[value]`/`[band]` and save no `y`; `pixelTimeSeries` band traces save `y` as a band reference (`band_N` or exact case-sensitive name), expression traces save no `y`, and sources never save `band`, `bands` or deprecated `bandIndex` (converted to trace `y` on load).
 - Use `TraceStyleSelector` for CSV and multi-trace pixel chart styling, including expressions, so every plotted trace can be selected without adding irrelevant column controls.
 - Spectral original-series toggles omit non-expression traces from the chart configuration rather than adding visibility fields, so expression-only charts use the existing viewer contract.
+- Pixel time-series band series are edited in `TimeSeriesBandList` with helpers in `src/utils/charts/timeSeriesTraces.ts`; each band trace carries its own `y`, so several bands can share one chart without source-level band state.

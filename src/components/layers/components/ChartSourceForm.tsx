@@ -23,6 +23,8 @@ import { CsvColumnPicker } from '@/components/charts/CsvColumnPicker';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { TraceStyleSelector } from '@/components/charts/TraceStyleSelector';
 import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
+import { TimeSeriesBandList } from '@/components/charts/TimeSeriesBandList';
+import { assignBandRefs, normaliseBandRef } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
@@ -97,7 +99,7 @@ export function ChartSourceForm({
   const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
   // Time-series band is a 1-based reference saved as `y` on each band trace (CHARTS.md);
   // a deprecated source `bandIndex` (0-based) or source `band` is converted on load.
-  const [timeSeriesBand, setTimeSeriesBand] = useState<string>(() => {
+  const [timeSeriesBand] = useState<string>(() => {
     const src = editingChart?.sources?.[0];
     if (src?.type !== 'pixelTimeSeries') return 'band_1';
     const traceY = editingChart?.traces?.find(t => typeof t.expression !== 'string' && t.y != null)?.y;
@@ -342,8 +344,10 @@ export function ChartSourceForm({
       delete (next as any).x;
       delete (next as any).pie;
       if (!prev.traces || prev.traces.length === 0) {
-        next.traces = [{ name: 'Value', type: 'scatter', mode: 'lines+markers' }];
+        next.traces = [{ name: 'Value', type: 'scatter', mode: 'lines+markers', y: timeSeriesBand }];
         setSelectedTraceIndex(0);
+      } else {
+        next.traces = assignBandRefs(prev.traces, timeSeriesBand);
       }
       next.layout = {
         height: 360,
@@ -361,6 +365,7 @@ export function ChartSourceForm({
       };
       return next;
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- timeSeriesBand is only the load-time fallback
   }, [sourceType, setChartConfig, setSelectedTraceIndex]);
 
 
@@ -600,7 +605,7 @@ export function ChartSourceForm({
       const aliases = bandAliases(Math.max(tsBandCount, 1));
       let invalidExpression: string | null = null;
       const tsTraces = (chartConfig.traces || []).map(t => {
-        if (typeof t.expression !== 'string') return { ...t, y: timeSeriesBand };
+        if (typeof t.expression !== 'string') return { ...t, y: normaliseBandRef(t.y, timeSeriesBand) };
         const canonical = canonicalizeBandExpression(t.expression, aliases);
         if (canonical === null) invalidExpression = t.name || t.expression;
         const { y: _y, ...rest } = t;
@@ -1107,7 +1112,7 @@ export function ChartSourceForm({
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Tag className="h-4 w-4 text-muted-foreground" />
-                        <Label>Band</Label>
+                        <Label>Band series</Label>
                         {tsBandLoading && (
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -1115,24 +1120,7 @@ export function ChartSourceForm({
                           </span>
                         )}
                       </div>
-                      <Select
-                        value={timeSeriesBand}
-                        onValueChange={setTimeSeriesBand}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a band" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Array.from({ length: Math.max(tsBandCount, 1) }, (_, i) => (
-                            <SelectItem key={i} value={`band_${i + 1}`}>
-                              Band {i + 1}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">
-                        The Explorer samples this band from every dataset; expression traces choose their own bands.
-                      </p>
+                      <TimeSeriesBandList config={chartConfig} bandCount={tsBandCount} onConfigChange={setChartConfig} />
                     </div>
 
                     <div className="p-3 rounded-md border bg-muted/30 text-sm">
@@ -1543,7 +1531,7 @@ export function ChartSourceForm({
                         />
                         {isTimeSeriesReady && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">
-                            Placeholder values — the Explorer samples {timeSeriesBand} at the clicked location for each date
+                            Placeholder values — the Explorer samples each series at the clicked location for each date
                           </p>
                         )}
                         {isPixelValuesReady && samplePixelValues && (
