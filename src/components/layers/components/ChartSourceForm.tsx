@@ -14,7 +14,7 @@ import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
 import { Dialog as ServicePickerDialog, DialogContent as ServicePickerContent, DialogHeader as ServicePickerHeader, DialogTitle as ServicePickerTitle, DialogDescription as ServicePickerDescription } from '@/components/ui/dialog';
 import { ExpressionsEditor } from '@/components/charts/ExpressionsEditor';
-import { bandAliases, canonicalizeBandExpression, referencedBands, SPECTRAL_EXPRESSION_PRESETS } from '@/utils/charts/expression';
+import { bandAliases, canonicalizeBandExpression, SPECTRAL_EXPRESSION_PRESETS } from '@/utils/charts/expression';
 import { timeSeriesIndexPresets } from '@/utils/charts/bandPresets';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -94,11 +94,19 @@ export function ChartSourceForm({
   // Page 1 = data source cards, page 2 = editor. Editing an existing chart opens on page 2.
   const [page, setPage] = useState<1 | 2>(editingChart ? 2 : 1);
   const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
-  const [timeSeriesBandIndex, setTimeSeriesBandIndex] = useState<number>(
-    typeof editingChart?.sources?.[0]?.bandIndex === 'number'
-      ? (editingChart.sources[0].bandIndex as number)
-      : 0
-  );
+  // Time-series band is a 1-based reference saved as `y` on each band trace (CHARTS.md);
+  // a deprecated source `bandIndex` (0-based) or source `band` is converted on load.
+  const [timeSeriesBand, setTimeSeriesBand] = useState<string>(() => {
+    const src = editingChart?.sources?.[0];
+    if (src?.type !== 'pixelTimeSeries') return 'band_1';
+    const traceY = editingChart?.traces?.find(t => typeof t.expression !== 'string' && t.y != null)?.y;
+    if (traceY != null) return /^\d+$/.test(String(traceY)) ? `band_${traceY}` : String(traceY);
+    if (typeof src.bandIndex === 'number') return `band_${src.bandIndex + 1}`;
+    const legacy = src.band as unknown;
+    if (typeof legacy === 'number') return `band_${legacy}`;
+    if (typeof legacy === 'string' && legacy) return legacy;
+    return 'band_1';
+  });
   const [tsBandCount, setTsBandCount] = useState<number>(0);
   const [tsBandLoading, setTsBandLoading] = useState(false);
   const tsBandFetchRef = useRef(0);
@@ -587,25 +595,22 @@ export function ChartSourceForm({
         return;
       }
 
-      // Expression traces are saved with canonical band_N names so the viewer needs no band metadata
+      // Band traces save `y` as a band reference; expression traces save only `expression`.
       const aliases = bandAliases(Math.max(tsBandCount, 1));
       let invalidExpression: string | null = null;
       const tsTraces = (chartConfig.traces || []).map(t => {
-        if (typeof t.expression !== 'string') return t;
+        if (typeof t.expression !== 'string') return { ...t, y: timeSeriesBand };
         const canonical = canonicalizeBandExpression(t.expression, aliases);
         if (canonical === null) invalidExpression = t.name || t.expression;
-        return { ...t, expression: canonical ?? t.expression };
+        const { y: _y, ...rest } = t;
+        return { ...rest, expression: canonical ?? t.expression };
       });
       if (invalidExpression) {
         toast({ title: "Invalid expression", description: `Fix the formula for "${invalidExpression}" in Expressions.`, variant: "destructive" });
         return;
       }
-      const exprBands = [...new Set(tsTraces.flatMap(t => typeof t.expression === 'string' ? referencedBands(t.expression) : []))].sort((a, b) => a - b);
-
       const chartSource: ChartSource = {
         type: 'pixelTimeSeries',
-        bandIndex: timeSeriesBandIndex,
-        ...(exprBands.length > 0 && { bands: exprBands }),
         ...(chartLabel.trim() && { label: chartLabel.trim() })
       };
 
@@ -650,6 +655,8 @@ export function ChartSourceForm({
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
+        // pixelValues plots every band, so traces take no `y`
+        traces: (chartConfig.traces || []).map(({ y: _y, ...t }) => t),
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
@@ -679,6 +686,8 @@ export function ChartSourceForm({
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
+        // pixelValues plots every band, so traces take no `y`
+        traces: (chartConfig.traces || []).map(({ y: _y, ...t }) => t),
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
@@ -990,7 +999,7 @@ export function ChartSourceForm({
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                               {vectorSources.map((src, i) => (
-                                <SelectItem key={i} value={String(i)}>
+                                <SelectItem key={i} value={`band_${i + 1}`}>
                                   {src.url?.split('/').pop()?.split('?')[0] || `Dataset ${i + 1}`}
                                 </SelectItem>
                               ))}
@@ -1106,22 +1115,22 @@ export function ChartSourceForm({
                         )}
                       </div>
                       <Select
-                        value={String(timeSeriesBandIndex)}
-                        onValueChange={(v) => setTimeSeriesBandIndex(Number(v))}
+                        value={timeSeriesBand}
+                        onValueChange={setTimeSeriesBand}
                       >
                         <SelectTrigger>
                           <SelectValue placeholder="Select a band" />
                         </SelectTrigger>
                         <SelectContent>
                           {Array.from({ length: Math.max(tsBandCount, 1) }, (_, i) => (
-                            <SelectItem key={i} value={String(i)}>
+                            <SelectItem key={i} value={`band_${i + 1}`}>
                               Band {i + 1}
                             </SelectItem>
                           ))}
                         </SelectContent>
                       </Select>
                       <p className="text-xs text-muted-foreground">
-                        The Explorer samples this band from every dataset in the time series.
+                        The Explorer samples this band from every dataset; expression traces choose their own bands.
                       </p>
                     </div>
 
@@ -1162,7 +1171,7 @@ export function ChartSourceForm({
                             ? src.url.split('/').pop()?.split('?')[0] || `Source ${i + 1}`
                             : `Source ${i + 1}`;
                           return (
-                            <SelectItem key={i} value={String(i)}>
+                            <SelectItem key={i} value={`band_${i + 1}`}>
                               {label}
                             </SelectItem>
                           );
@@ -1309,12 +1318,12 @@ export function ChartSourceForm({
                       {sourceType === 'pixelValues' ? (
                         <ExpressionsEditor
                           config={chartConfig}
-                          columns={['band']}
-                          chips={['band']}
-                          chipLabel="Click to insert the band value"
-                          placeholder="band * 1000"
+                          columns={['value', 'band']}
+                          chips={['value', 'band']}
+                          chipLabel="[value] is the pixel value, [band] the band number (from 1)"
+                          placeholder="[value] * 1000"
                           presets={SPECTRAL_EXPRESSION_PRESETS}
-                          intro={<>Transforms every sampled band value; use <span className="font-mono">band</span> with <span className="font-mono">+ − × ÷</span> and brackets.</>}
+                          intro={<>Transforms every sampled band value; use <span className="font-mono">[value]</span> with <span className="font-mono">+ − × ÷</span> and brackets.</>}
                           onConfigChange={setChartConfig}
                         />
                       ) : isTimeSeriesMode ? (
@@ -1322,8 +1331,8 @@ export function ChartSourceForm({
                           config={chartConfig}
                           columns={tsAliases.map(a => a.alias)}
                           chips={tsAliases.filter(a => a.alias.startsWith('band_')).map(a => a.alias)}
-                          chipLabel="Click a band to insert it (B4 or B04 also work)"
-                          placeholder="(band_3 + band_4) / (band_4 - band_3)"
+                          chipLabel="Click a band to insert it ([4] also works)"
+                          placeholder="([band_3] + [band_4]) / ([band_4] - [band_3])"
                           presets={timeSeriesIndexPresets(Math.max(tsBandCount, 1))}
                           intro={<>Combines bands at each date with <span className="font-mono">+ − × ÷</span> and brackets. The Explorer samples every referenced band from each dated dataset.</>}
                           onConfigChange={setChartConfig}
@@ -1522,7 +1531,7 @@ export function ChartSourceForm({
                             subtitle: chartSubtitle || chartConfig.subtitle,
                             ...(sourceType === 'pixelValues' ? { sources: [{ type: 'pixelValues' as const }] } : {}),
                             ...(sourceType === 'fieldValues' ? { sources: [{ type: 'inline' as const, fields: inlineFields }] } : {}),
-                            ...(sourceType === 'pixelTimeSeries' ? { sources: [{ type: 'pixelTimeSeries' as const, bandIndex: timeSeriesBandIndex }] } : {})
+                            ...(sourceType === 'pixelTimeSeries' ? { sources: [{ type: 'pixelTimeSeries' as const }] } : {})
                           }}
                           data={parsedData}
                           sampleData={samplePixelValues || undefined}
@@ -1530,7 +1539,7 @@ export function ChartSourceForm({
                         />
                         {isTimeSeriesReady && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">
-                            Placeholder values — the Explorer samples band {timeSeriesBandIndex + 1} at the clicked location for each date
+                            Placeholder values — the Explorer samples {timeSeriesBand} at the clicked location for each date
                           </p>
                         )}
                         {isPixelValuesReady && samplePixelValues && (

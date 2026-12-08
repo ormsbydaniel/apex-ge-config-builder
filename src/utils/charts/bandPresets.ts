@@ -13,7 +13,7 @@ export function timeSeriesIndexPresets(bandCount: number, bandLabels?: string[])
       name: r.name,
       hint: r.formula,
       available: !!bands,
-      expression: bands ? `(band_${bands[0]} - band_${bands[1]}) / (band_${bands[0]} + band_${bands[1]})` : '',
+      expression: bands ? `([band_${bands[0]}] - [band_${bands[1]}]) / ([band_${bands[0]}] + [band_${bands[1]}])` : '',
     };
   });
 }

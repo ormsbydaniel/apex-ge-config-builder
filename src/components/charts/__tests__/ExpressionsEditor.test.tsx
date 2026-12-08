@@ -18,7 +18,7 @@ describe('expression column insertion', () => {
       }} />;
     }
     render(<Editor />);
-    const formula = screen.getByPlaceholderText('(B08_mean - B04_mean) / (B08_mean + B04_mean)');
+    const formula = screen.getByPlaceholderText('([B08_mean] - [B04_mean]) / ([B08_mean] + [B04_mean])');
     fireEvent.focus(formula);
     fireEvent.click(screen.getByRole('button', { name: /^2025$/ }));
     expect(saved.traces?.[0].expression).toBe('[2025]');

@@ -16,8 +16,7 @@ const ChartSourceSchema = z.object({
   url: z.string().optional(),
   field: z.string().optional(),
   fields: z.array(z.string()).optional(), // For 'inline' type — vector dataset properties to chart
-  bandIndex: z.number().int().nonnegative().optional(), // For 'pixelTimeSeries' — band sampled from each COG
-  bands: z.array(z.number().int().positive()).optional(), // For 'pixelTimeSeries' — 1-based bands referenced by expression traces
+  bandIndex: z.number().int().nonnegative().optional(), // Deprecated: read on load and converted to trace `y`; never saved
   format: z.enum(['csv', 'json']).optional(),
   label: z.string().optional(),
 }).passthrough();

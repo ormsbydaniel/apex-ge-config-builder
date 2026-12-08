@@ -27,7 +27,7 @@ export function ExpressionsEditor({ config, columns, onConfigChange, chips, pres
   const inputRefs = useRef<Record<number, HTMLInputElement | null>>({});
   const lastFocused = useRef<number | null>(null);
   const cols = chips ?? columns.filter(c => c !== '' && c !== config.x);
-  const example = placeholder ?? '(B08_mean - B04_mean) / (B08_mean + B04_mean)';
+  const example = placeholder ?? '([B08_mean] - [B04_mean]) / ([B08_mean] + [B04_mean])';
 
   const update = (index: number, patch: Partial<ChartTrace>) => {
     const next = [...traces];

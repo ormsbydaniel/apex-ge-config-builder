@@ -1,7 +1,8 @@
 /**
  * Safe arithmetic expressions for chart traces, e.g.
- * "(B08_mean - B04_mean) / (B08_mean + B04_mean)".
- * Supports numbers, bare or bracketed column identifiers, + - * /, unary minus and parentheses only.
+ * "([B08_mean] - [B04_mean]) / ([B08_mean] + [B04_mean])".
+ * Supports numbers, bracketed names, + - * /, unary minus and parentheses only.
+ * Every name must be bracketed, matching the Explorer (CHARTS.md).
  */
 export type ExprNode =
   | { kind: 'num'; value: number }
@@ -11,9 +12,9 @@ export type ExprNode =
 
 type Token = { t: 'num'; v: number } | { t: 'id'; v: string } | { t: 'op'; v: string };
 
-/** Quote column names that would otherwise be numbers or arithmetic syntax. */
+/** Every name in an expression is written in brackets: `[B08_mean]`, `[2025]`. */
 export function formatColumnReference(name: string): string {
-  return /^[A-Za-z_][A-Za-z0-9_.]*$/.test(name) ? name : `[${name.replace(/\]/g, ']]')}]`;
+  return `[${name.replace(/\]/g, ']]')}]`;
 }
 
 function tokenize(src: string): Token[] {
@@ -44,7 +45,7 @@ function tokenize(src: string): Token[] {
     const num = /^(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?/.exec(src.slice(i));
     if (num) { out.push({ t: 'num', v: parseFloat(num[0]) }); i += num[0].length; continue; }
     const id = /^[A-Za-z_][A-Za-z0-9_.]*/.exec(src.slice(i));
-    if (id) { out.push({ t: 'id', v: id[0] }); i += id[0].length; continue; }
+    if (id) throw new Error(`Unquoted name "${id[0]}" in expression; write it as [${id[0]}]`);
     throw new Error(`Unexpected character "${c}" at position ${i + 1}`);
   }
   return out;
@@ -170,62 +171,32 @@ export function formatExpression(node: ExprNode): string {
 export interface BandAlias { alias: string; band: number }
 
 /**
- * Names usable for 1-based band N: `band_N`, `BN`, `B0N`, plus identifier-safe
- * metadata labels (e.g. "B04", "NIR"). Earlier entries win on clashes.
+ * Band references accepted by the Explorer for 1-based band N: `N`, `band_N`,
+ * and the exact band name when known (case-sensitive). A name wins over numeric forms.
  */
 export function bandAliases(bandCount: number, labels: string[] = []): BandAlias[] {
-  const out: BandAlias[] = [];
-  const seen = new Set<string>();
-  const push = (alias: string, band: number) => {
-    if (!seen.has(alias)) { seen.add(alias); out.push({ alias, band }); }
-  };
-  for (let n = 1; n <= bandCount; n++) push(`band_${n}`, n);
-  for (let n = 1; n <= bandCount; n++) { push(`B${n}`, n); if (n < 10) push(`B0${n}`, n); }
-  labels.forEach((label, i) => {
-    if (i >= bandCount || !label) return;
-    const id = label.trim().split(/[\s\-():,]+/)[0];
-    if (id && /^[A-Za-z_][A-Za-z0-9_]*$/.test(id)) push(id, i + 1);
-  });
-  return out;
+  const out = new Map<string, number>();
+  for (let n = 1; n <= bandCount; n++) { out.set(String(n), n); out.set(`band_${n}`, n); }
+  labels.forEach((label, i) => { if (i < bandCount && label) out.set(label, i + 1); });
+  return [...out].map(([alias, band]) => ({ alias, band }));
 }
 
-const rewriteVars = (n: ExprNode, map: (name: string) => string): ExprNode =>
-  n.kind === 'var' ? { kind: 'var', name: map(n.name) }
-    : n.kind === 'neg' ? { kind: 'neg', arg: rewriteVars(n.arg, map) }
-      : n.kind === 'bin' ? { ...n, left: rewriteVars(n.left, map), right: rewriteVars(n.right, map) } : n;
-
-/** Rewrite aliases to canonical `band_N` so the saved config needs no band metadata. Returns null when invalid. */
+/** Normalise formatting of a band expression; null when it is invalid or references an unknown band. */
 export function canonicalizeBandExpression(src: string, aliases: BandAlias[]): string | null {
   try {
-    const lookup = new Map(aliases.map(a => [a.alias, a.band]));
-    let bad = false;
-    const out = rewriteVars(parseExpression(src), name => {
-      const b = lookup.get(name);
-      if (b === undefined) bad = true;
-      return `band_${b}`;
-    });
-    return bad ? null : formatExpression(out);
+    const known = new Set(aliases.map(a => a.alias));
+    const ast = parseExpression(src);
+    return [...expressionVariables(ast)].every(v => known.has(v)) ? formatExpression(ast) : null;
   } catch {
     return null;
   }
 }
 
-/** Sorted 1-based bands referenced by a canonical expression. */
-export function referencedBands(src: string): number[] {
-  try {
-    return [...expressionVariables(parseExpression(src))]
-      .map(v => /^band_(\d+)$/.exec(v)?.[1]).filter((x): x is string => !!x).map(Number)
-      .sort((a, b) => a - b);
-  } catch {
-    return [];
-  }
-}
-
-/** Element-wise spectral transform: `band` stands for each sampled band value. */
+/** Element-wise spectral transform: `[value]` is each band's pixel value, `[band]` its 1-based number. */
 export function evaluateSpectralExpression(src: string, values: number[]): (number | null)[] {
   try {
     const ast = parseExpression(src);
-    return values.map(v => evaluateExpression(ast, { band: v }));
+    return values.map((v, i) => evaluateExpression(ast, { value: v, band: i + 1 }));
   } catch {
     return [];
   }
@@ -235,7 +206,7 @@ export interface ExpressionPreset { label: string; name: string; expression: str
 
 /** One-click spectral (per-band) transforms; need no sensor knowledge. */
 export const SPECTRAL_EXPRESSION_PRESETS: ExpressionPreset[] = [
-  { label: 'DN → reflectance', name: 'Reflectance', expression: 'band / 10000', hint: 'Divide by 10 000' },
-  { label: 'Percentage', name: 'Percent', expression: 'band * 100', hint: 'Multiply by 100' },
-  { label: '× 1000', name: 'Scaled', expression: 'band * 1000', hint: 'Multiply by 1000' },
+  { label: 'DN → reflectance', name: 'Reflectance', expression: '[value] / 10000', hint: 'Divide by 10 000' },
+  { label: 'Percentage', name: 'Percent', expression: '[value] * 100', hint: 'Multiply by 100' },
+  { label: '× 1000', name: 'Scaled', expression: '[value] * 1000', hint: 'Multiply by 1000' },
 ];
