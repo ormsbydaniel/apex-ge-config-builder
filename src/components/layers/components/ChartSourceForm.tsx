@@ -22,6 +22,7 @@ import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
 import { CsvColumnPicker } from '@/components/charts/CsvColumnPicker';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { TraceStyleSelector } from '@/components/charts/TraceStyleSelector';
+import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
@@ -1316,6 +1317,8 @@ export function ChartSourceForm({
                   {showExpressions && (
                     <TabsContent value="expressions" className="mt-0 space-y-4">
                       {sourceType === 'pixelValues' ? (
+                        <>
+                        <SpectralSeriesToggle config={chartConfig} onConfigChange={setChartConfig} />
                         <ExpressionsEditor
                           config={chartConfig}
                           columns={['value', 'band']}
@@ -1326,6 +1329,7 @@ export function ChartSourceForm({
                           intro={<>Transforms every sampled band value; use <span className="font-mono">[value]</span> with <span className="font-mono">+ − × ÷</span> and brackets.</>}
                           onConfigChange={setChartConfig}
                         />
+                        </>
                       ) : isTimeSeriesMode ? (
                         <ExpressionsEditor
                           config={chartConfig}
