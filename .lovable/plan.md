@@ -31,8 +31,8 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 
 ## Phase 3 — Missing CSV options
 
-6. "Sort rows by X" toggle for Direct URL, From Service and Lookup URL (`sortRows: "x"`).
-7. "Error bars" column picker per CSV trace in Styling (`errorY`), shown in the preview.
+6. [done] "Sort rows by X" toggle for Direct URL, From Service and Lookup URL (`sortRows: "x"`).
+7. [done] "Error bars" column picker per CSV trace in Styling (`errorY`), shown in the preview.
 
 ## Phase 4 — Time-series sampling options
 

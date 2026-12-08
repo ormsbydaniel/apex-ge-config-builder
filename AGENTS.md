@@ -27,3 +27,4 @@
 - Spectral original-series toggles omit non-expression traces from the chart configuration rather than adding visibility fields, so expression-only charts use the existing viewer contract.
 - Pixel time-series band series are edited in `TimeSeriesBandList` with helpers in `src/utils/charts/timeSeriesTraces.ts`; each band trace carries its own `y`, so several bands can share one chart without source-level band state.
 - Time-series chart previews sample real pixels via `src/utils/charts/timeSeriesSample.ts` (at most 20 evenly spaced dates, 4 concurrent reads, one shared map point); samples stay in memory and never reach the saved chart.
+- CSV `sortRows: 'x'` lives on the chart source and `errorY` (a column name) on each trace; sorting and error-bar values come only from `src/utils/charts/csvRows.ts`, so the preview matches the Explorer's CHARTS.md contract.

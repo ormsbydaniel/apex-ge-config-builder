@@ -19,6 +19,7 @@ const ChartSourceSchema = z.object({
   bandIndex: z.number().int().nonnegative().optional(), // Deprecated: read on load and converted to trace `y`; never saved
   format: z.enum(['csv', 'json']).optional(),
   label: z.string().optional(),
+  sortRows: z.literal('x').optional(), // CSV/vector: sort rows by the X column before plotting
 }).passthrough();
 
 // Chart trace line schema
@@ -54,6 +55,7 @@ const ChartTraceSchema = z.object({
   showlegend: z.boolean().optional(),
   expression: z.string().optional(),
   connectgaps: z.boolean().optional(),
+  errorY: z.string().optional(), // CSV column holding ± error values for this trace
 }).passthrough();
 
 // Chart font schema

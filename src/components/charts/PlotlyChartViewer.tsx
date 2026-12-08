@@ -1,3 +1,4 @@
+import { sortRowsByX, errorYValues } from '@/utils/charts/csvRows';
 import React, { useMemo } from 'react';
 import PlotImport from 'react-plotly.js';
 
@@ -147,6 +148,11 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       };
     }
 
+    // sources[0].sortRows === 'x': sort rows by the X column before plotting
+    if (config.sources?.[0]?.sortRows === 'x' && typeof config.x === 'string' && workingData.data.length) {
+      workingData = { ...workingData, data: sortRowsByX(workingData.data as Record<string, unknown>[], config.x) } as ParsedCSVData;
+    }
+
     // Check if we have valid configuration
     if (!workingData.columns.length || !workingData.data.length) {
       return { plotData: [], layout: {}, isValid: false, message: 'No data available' };
@@ -230,7 +236,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
           plotTrace.marker = { color: trace.marker.color };
         }
       } else {
-        return buildSeriesTrace(
+        const series: any = buildSeriesTrace(
           trace,
           index,
           xData,
@@ -238,6 +244,11 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
             ? evaluateExpressionColumn(trace.expression, workingData.data as Record<string, unknown>[])
             : trace.y ? workingData.data.map(row => row[trace.y!]) : []
         );
+        if (typeof trace.errorY === 'string' && trace.errorY) {
+          const errorBar = { type: 'data', array: errorYValues(workingData.data as Record<string, unknown>[], trace.errorY), visible: true };
+          if (series.orientation === 'h') series.error_x = errorBar; else series.error_y = errorBar;
+        }
+        return series;
       }
 
       return plotTrace;

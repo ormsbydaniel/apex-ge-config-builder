@@ -12,6 +12,8 @@ export interface ChartSource {
   bandIndex?: number; // Deprecated (0-based); read on load and converted to trace `y`, never saved
   format?: 'csv' | 'json';
   label?: string;
+  /** CSV/vector: sort rows by the X column before plotting */
+  sortRows?: 'x';
   [key: string]: unknown;
 }
 
@@ -68,6 +70,8 @@ export interface ChartTrace {
   /** Arithmetic over CSV column names, computed per row instead of reading `y` */
   expression?: string;
   connectgaps?: boolean;
+  /** CSV column holding symmetric ± error values (error bars) */
+  errorY?: string;
   [key: string]: unknown;
 }
 

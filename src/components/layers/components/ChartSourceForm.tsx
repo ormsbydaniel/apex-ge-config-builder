@@ -3,6 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft, Trash2 } from 'lucide-react';
 import { Service, LayerInfo } from '@/types/config';
 import { DataSourceItem } from '@/types/dataSource';
@@ -143,6 +144,7 @@ export function ChartSourceForm({
   const [chartTitle, setChartTitle] = useState(editingChart?.title || '');
   const [chartSubtitle, setChartSubtitle] = useState(editingChart?.subtitle || '');
   const [chartLabel, setChartLabel] = useState(editingChart?.sources?.[0]?.label || '');
+  const [sortRowsByXColumn, setSortRowsByXColumn] = useState(editingChart?.sources?.[0]?.sortRows === 'x');
   
   // Modal state for service selection
   const [selectedServiceForModal, setSelectedServiceForModal] = useState<Service | null>(null);
@@ -768,12 +770,14 @@ export function ChartSourceForm({
       type: 'lookupURL',
       field: lookupField,
       format: 'csv',
-      ...(chartLabel.trim() && { label: chartLabel.trim() })
+      ...(chartLabel.trim() && { label: chartLabel.trim() }),
+      ...(sortRowsByXColumn && { sortRows: 'x' as const })
     } : {
       type: 'externalURL',
       url: directUrl.trim(),
       format: 'csv',
-      ...(chartLabel.trim() && { label: chartLabel.trim() })
+      ...(chartLabel.trim() && { label: chartLabel.trim() }),
+      ...(sortRowsByXColumn && { sortRows: 'x' as const })
     };
 
     const finalConfig: ChartConfig = {
@@ -1327,12 +1331,21 @@ export function ChartSourceForm({
                       onConfigChange={setChartConfig}
                     />
                   ) : (
-                    <CsvColumnPicker
-                      config={chartConfig}
-                      columns={availableColumns}
-                      numericColumns={numericColumns}
-                      onConfigChange={setChartConfig}
-                    />
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2">
+                        <div>
+                          <Label htmlFor="sort-rows-by-x" className="text-sm">Sort rows by X</Label>
+                          <p className="text-xs text-muted-foreground">Order rows by the X column before plotting, useful when the file is not in date order.</p>
+                        </div>
+                        <Switch id="sort-rows-by-x" checked={sortRowsByXColumn} onCheckedChange={setSortRowsByXColumn} />
+                      </div>
+                      <CsvColumnPicker
+                        config={chartConfig}
+                        columns={availableColumns}
+                        numericColumns={numericColumns}
+                        onConfigChange={setChartConfig}
+                      />
+                    </div>
                   )}
                       </div>
                     )}
@@ -1495,6 +1508,7 @@ export function ChartSourceForm({
                           trace={selectedTrace}
                           traceIndex={stylingTraceIndex}
                           columns={availableColumns}
+                          errorColumns={numericColumns}
                           hideYColumn={typeof selectedTrace.expression === 'string'}
                           onUpdate={(updatedTrace) => {
                             const newTraces = [...(chartConfig.traces || [])];
@@ -1559,7 +1573,10 @@ export function ChartSourceForm({
                             subtitle: chartSubtitle || chartConfig.subtitle,
                             ...(sourceType === 'pixelValues' ? { sources: [{ type: 'pixelValues' as const }] } : {}),
                             ...(sourceType === 'fieldValues' ? { sources: [{ type: 'inline' as const, fields: inlineFields }] } : {}),
-                            ...(sourceType === 'pixelTimeSeries' ? { sources: [{ type: 'pixelTimeSeries' as const }] } : {})
+                            ...(sourceType === 'pixelTimeSeries' ? { sources: [{ type: 'pixelTimeSeries' as const }] } : {}),
+                            ...(sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries'
+                              ? { sources: [{ ...(chartConfig.sources?.[0] ?? { type: 'externalURL' as const }), sortRows: sortRowsByXColumn ? 'x' as const : undefined }] }
+                              : {})
                           }}
                           data={parsedData}
                           sampleData={samplePixelValues || undefined}
