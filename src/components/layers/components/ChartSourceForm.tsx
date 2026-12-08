@@ -50,6 +50,7 @@ async function resolveCogUrl(source: DataSourceItem): Promise<string> {
   return access.url;
 }
 import { fetchCogCenterPixel } from '@/utils/cogSamplePixel';
+import { pickSampleIndices, runLimited } from '@/utils/charts/timeSeriesSample';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp, Link2, Copy } from 'lucide-react';
 import { sampleSourceData } from '@/utils/vectorStyle/sampleSourceData';
@@ -313,6 +314,41 @@ export function ChartSourceForm({
   }, [stableTimeSeriesSources]);
 
   const canUseTimeSeries = stableTimeSeriesSources.length > 1 && timeSeriesDates.length > 1;
+
+  // Sample one real pixel per date (capped, evenly spaced) at the first dataset's centre,
+  // so every date reads the same location. Results only feed the preview, never the saved chart.
+  const [tsSample, setTsSample] = useState<{ dates: string[]; values: (number[] | null)[] } | null>(null);
+  const [tsSampleProgress, setTsSampleProgress] = useState<{ done: number; total: number } | null>(null);
+  const tsSampleFetchRef = useRef(0);
+  useEffect(() => {
+    if (sourceType !== 'pixelTimeSeries' || !canUseTimeSeries) { setTsSample(null); return; }
+    const entries = stableTimeSeriesSources
+      .flatMap(s => (Array.isArray(s.timestamps) ? s.timestamps : [])
+        .filter(t => typeof t === 'number' && !Number.isNaN(t))
+        .map(t => ({ t, source: s })))
+      .sort((a, b) => a.t - b.t);
+    const picked = pickSampleIndices(entries.length).map(i => entries[i]);
+    const dates = picked.map(e => new Date(e.t * (e.t > 1e11 ? 1 : 1000)).toISOString().slice(0, 10));
+    const requestId = ++tsSampleFetchRef.current;
+    setTsSample(null);
+    setTsSampleProgress({ done: 0, total: picked.length });
+    (async () => {
+      let point: [number, number] | undefined;
+      try { point = (await resolveCogUrl(picked[0].source).then(u => fetchCogCenterPixel(u))).point; } catch { /* use each file's centre */ }
+      if (requestId !== tsSampleFetchRef.current) return;
+      const cache = new Map<DataSourceItem, Promise<number[]>>();
+      const read = (src: DataSourceItem) => {
+        if (!cache.has(src)) cache.set(src, resolveCogUrl(src).then(u => fetchCogCenterPixel(u, point)).then(r => r.bandValues));
+        return cache.get(src)!;
+      };
+      const values = await runLimited(picked.map(e => () => read(e.source)), 4, done => {
+        if (requestId === tsSampleFetchRef.current) setTsSampleProgress({ done, total: picked.length });
+      });
+      if (requestId !== tsSampleFetchRef.current) return;
+      setTsSample(values.some(v => v) ? { dates, values } : null);
+      setTsSampleProgress(null);
+    })();
+  }, [sourceType, canUseTimeSeries, stableTimeSeriesSources]);
 
   // Detect band count from the first timestamped COG
   useEffect(() => {
@@ -1527,11 +1563,22 @@ export function ChartSourceForm({
                           }}
                           data={parsedData}
                           sampleData={samplePixelValues || undefined}
-                          sampleXLabels={isTimeSeriesReady ? timeSeriesDates : undefined}
+                          sampleXLabels={isTimeSeriesReady ? (tsSample?.dates ?? timeSeriesDates) : undefined}
+                          sampleSeries={isTimeSeriesReady ? tsSample?.values : undefined}
                         />
-                        {isTimeSeriesReady && (
+                        {isTimeSeriesReady && tsSampleProgress && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">
-                            Placeholder values — the Explorer samples each series at the clicked location for each date
+                            Sampling {tsSampleProgress.done}/{tsSampleProgress.total} dates… preview shows placeholder values until done
+                          </p>
+                        )}
+                        {isTimeSeriesReady && !tsSampleProgress && tsSample && (
+                          <p className="text-xs text-muted-foreground text-center mt-1 italic">
+                            Sample data from the centre pixel{tsSample.dates.length < timeSeriesDates.length ? ` on ${tsSample.dates.length} of ${timeSeriesDates.length} dates` : ''} — the Explorer samples the clicked location on every date
+                          </p>
+                        )}
+                        {isTimeSeriesReady && !tsSampleProgress && !tsSample && (
+                          <p className="text-xs text-destructive text-center mt-1">
+                            Could not fetch sample pixel data. Preview shows placeholder values.
                           </p>
                         )}
                         {isPixelValuesReady && samplePixelValues && (

@@ -7,6 +7,7 @@ const Plot = ((PlotImport as any)?.default ?? PlotImport) as typeof PlotImport;
 import { ChartConfig } from '@/types/chart';
 import { ParsedCSVData } from '@/utils/csvParser';
 import { applyBarLayout, buildSeriesTrace } from '@/utils/charts/plotlySeries';
+import { timeSeriesTraceValues } from '@/utils/charts/timeSeriesSample';
 import { evaluateExpressionColumn, evaluateSpectralExpression } from '@/utils/charts/expression';
 
 /**
@@ -30,9 +31,11 @@ interface PlotlyChartViewerProps {
   sampleData?: number[];
   /** Optional X labels (dates) for pixelTimeSeries preview */
   sampleXLabels?: string[];
+  /** Optional per-date band values for pixelTimeSeries preview (aligned with sampleXLabels) */
+  sampleSeries?: (number[] | null)[];
 }
 
-export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels }: PlotlyChartViewerProps) {
+export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries }: PlotlyChartViewerProps) {
   const isPixelValues = config.sources?.[0]?.type === 'pixelValues';
   const isPixelTimeSeries = config.sources?.[0]?.type === 'pixelTimeSeries';
   const isInline = config.sources?.[0]?.type === 'inline';
@@ -90,8 +93,9 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       }
       const yValues = xLabels.map((_, i) => i + 1);
 
+      const hasSamples = !!sampleSeries && sampleSeries.length === xLabels.length;
       const plotTraces = (config.traces || []).map((trace, index) =>
-        buildSeriesTrace(trace, index, xLabels, yValues)
+        buildSeriesTrace(trace, index, xLabels, hasSamples ? timeSeriesTraceValues(trace, sampleSeries!) : yValues)
       );
 
       const chartLayout: any = {
@@ -267,7 +271,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
     chartLayout.yaxis = buildAxis(config.layout?.yaxis, yDefault);
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
-  }, [config, data, height, sampleData, sampleXLabels, isPixelValues, isPixelTimeSeries, isInline]);
+  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, isPixelValues, isPixelTimeSeries, isInline]);
 
   if (!isValid) {
     return (
