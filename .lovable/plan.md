@@ -1,44 +1,61 @@
-# Align chart editor with the client's CHARTS.md
+# Align chart editor with the revised CHARTS.md
 
-Goal: configs written by the Config Builder match what the Explorer client reads, with no startup warnings, and expose the client's missing chart options.
+Goal: charts saved by the Config Builder match the revised Explorer contract, with no startup warnings, and expose the options the Explorer supports.
 
-## Phase 1 — Fix discrepancies (highest priority)
+## What changed in the revised contract
 
-1. Spectral (pixelValues) expression variables
-   - Switch from `band` to the client's `[value]` (pixel value) and `[band]` (1-based band number).
-   - Update chips, presets (`[value] / 10000`, `[value] * 100`, `[value] * 1000`), validation and the preview evaluator.
-   - On load, rewrite legacy bare `band` in pixelValues expressions to `[value]` so existing charts keep working.
-2. Time-series band selection
-   - Save 1-based `band` on `sources[0]` (number, or band name when known) instead of 0-based `bandIndex`.
-   - Read old `bandIndex` on load and convert to `band = bandIndex + 1`; never write `bandIndex` again.
-   - Time-series expressions keep canonical `band_N`/named references; check they match the client's accepted forms (`[B08]`, `band_4`).
+- Every name in an expression must be in square brackets: `[B08_mean]`, `[2025]`. Bare names are now an error and the trace is dropped.
+- Time-series band choice moved from the source to each trace: `y` is a band reference (`4`, `"band_4"`, `"B04"`). A source-level `band` has no effect; `bandIndex` is deprecated.
+- Band names are exact and case-sensitive (`B4` is not `B04`).
+- Spectral (pixel values) expressions read only `[value]` and `[band]`; pixel-values traces take no `y`.
+- Several traces on a time-series chart are allowed, each with its own band or expression.
 
-## Phase 2 — Missing CSV options
+## Phase 1 — Fix what would break in the Explorer
 
-3. Sort rows by X: a "Sort rows by X" toggle in Data Sources for Direct URL, From Service and Lookup URL, saving `sortRows: "x"`.
-4. Error bars: an "Error bars (Y)" column picker per CSV trace in Styling, saving `errorY: "<column>"`, rendered in the preview.
+1. Brackets everywhere in expressions
+   - Column and band chips always insert `[name]`.
+   - Validation reports a bare name with the same hint the Explorer gives ("write it as [B08_mean]").
+   - On load, wrap bare names in existing expressions in brackets so older charts keep working.
+2. Spectral (pixel values) variables
+   - Chips become `[value]` and `[band]`; presets become `[value] / 10000`, `[value] * 100`, `[value] * 1000`.
+   - On load, rewrite a legacy bare `band` (meaning the value) to `[value]`.
+   - Never save `y` on pixel-values traces.
+3. Time-series band per trace
+   - Each trace chooses "Band" (saves `y`) or "Expression" (saves `expression`, no `y`).
+   - Stop saving `bandIndex`, source `band` and our own source `bands` field.
+   - On load, convert `bandIndex: N` (and any source `band`) into `y: N+1` on traces that set neither `y` nor `expression`.
+4. Band references
+   - Save numbers or `band_N`, or a band name exactly as the data names it. Stop rewriting names to `band_N` and stop offering case/zero-padding aliases such as `B4` for `B04`.
 
-## Phase 3 — Time-series performance and data options
+## Phase 2 — Multi-trace time series
 
-5. A collapsed "Advanced sampling" section in Data Sources for pixel time series: Max samples, No-data value, Fallback CRS (Coordinate Reference System), Max unindexed reads, Max bytes per sample (default 4 MB shown as placeholder). Empty fields are omitted from the saved config.
+5. "Add band" and "Add expression" traces on time-series charts, each styled through the shared trace selector, preview showing every trace.
 
-## Phase 4 — Band names on COG data entries
+## Phase 3 — Missing CSV options
 
-6. Allow editing `bandNames` per COG data item (prefilled from detected metadata labels), and use them as chips/aliases in time-series expressions and index presets.
+6. "Sort rows by X" toggle for Direct URL, From Service and Lookup URL (`sortRows: "x"`).
+7. "Error bars" column picker per CSV trace in Styling (`errorY`), shown in the preview.
 
-## Phase 5 — Workflow result charts (separate follow-up)
+## Phase 4 — Time-series sampling options
 
-7. Add a "Charts" section to the workflow/algorithm editor that reuses the chart modal, with the source fixed to "Job result CSV" (no URL, x defaults to `date`, sorted). Scoped and planned separately once Phases 1–4 are verified.
+8. Collapsed "Advanced sampling" section: No-data value, Fallback CRS (Coordinate Reference System), Max samples, Max unindexed reads, Max bytes per sample (4 MB shown as placeholder). Empty fields aren't saved.
+
+## Phase 5 — Band names on COG data entries
+
+9. Edit `bandNames` per COG data item, prefilled from detected metadata, and offered as band chips and in index presets.
+
+## Phase 6 — Workflow result charts (separate plan later)
+
+10. A Charts section on workflow items reusing the chart modal with a fixed "Job result CSV" source.
 
 ## Technical details
 
-- Every new field goes through `src/schemas/configSchema.ts`, `src/types/chart.ts` / `src/types/dataSource.ts`, and `src/hooks/useValidatedConfig.ts` together; verify persistence through download, JSON Apply and Preview builders.
-- Expression parsing stays in `src/utils/charts/expression.ts`; add `[value]`/`[band]` as reserved spectral variables and a legacy-migration helper with tests.
-- `bandIndex` → `band` conversion as a pure function used on load and in draft restore; unit tests for both directions of old configs.
-- Preview (`PlotlyChartViewer.tsx`): implement `sortRows` and `errorY` across the applicable trace builders (CSV and Lookup URL).
-- Tests: spectral variable evaluation, legacy migration, bandIndex conversion, sortRows ordering, errorY column mapping.
-- Update AGENTS.md rules for spectral variables and the `band` field.
+- New or changed fields (`y` on pixel traces, `sortRows`, `errorY`, sampling fields, `bandNames`) go through `src/schemas/configSchema.ts`, `src/types/chart.ts` / `src/types/dataSource.ts` and `src/hooks/useValidatedConfig.ts` together; remove `bands` from ChartSource the same way, keeping it readable on load.
+- `src/utils/charts/expression.ts`: tokenizer rejects bare identifiers in saved output; `formatExpression` always brackets; add pure migration helpers (bare → bracketed, spectral `band` → `[value]`, `bandIndex`/source `band` → trace `y`) applied on load, draft restore and donor import, with unit tests.
+- `canonicalizeBandExpression` changes from rewriting to validating references against detected band names and band count.
+- `PlotlyChartViewer.tsx`: apply `sortRows` and `errorY` in the CSV and Lookup URL builders; time-series preview builds one series per trace.
+- Update AGENTS.md rules on bracket formatting and pixel band references, replacing the earlier ones.
 
 ## Order
 
-Phase 1 → user checks → Phase 2 → Phase 3 → Phase 4 → plan Phase 5.
+Phase 1 → your check → Phases 2–5 → plan Phase 6.
