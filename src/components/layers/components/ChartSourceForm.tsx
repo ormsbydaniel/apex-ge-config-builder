@@ -743,8 +743,8 @@ export function ChartSourceForm({
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
-        // pixelValues plots every band, so traces take no `y`
-        traces: (chartConfig.traces || []).map(({ y: _y, ...t }) => t),
+        // Inline pie traces require `y: 'value'`; restore it in charts saved by the older editor too.
+        traces: (chartConfig.traces || []).map(t => ({ ...t, y: 'value' })),
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
