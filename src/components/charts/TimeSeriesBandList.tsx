@@ -23,6 +23,16 @@ export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfig
     onConfigChange({ ...config, traces: traces.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
   const remove = (i: number) => onConfigChange({ ...config, traces: traces.filter((_, j) => j !== i) });
 
+  const nameOf = (ref: string) => (/^band_\d+$/.test(ref) ? bandNames[Number(ref.slice(5)) - 1]?.trim() : undefined);
+  const bandLabel = (ref: string) => nameOf(ref) || (ref.startsWith('band_') ? `Band ${ref.slice(5)}` : ref);
+  const optionLabel = (ref: string) => {
+    const n = nameOf(ref);
+    return n ? `${n} (band ${ref.slice(5)})` : bandLabel(ref);
+  };
+  // Series still carrying an automatic name follow the band when it changes.
+  const isDefaultName = (name: unknown, ref: string) =>
+    !name || name === 'Value' || name === bandLabel(ref) || /^Band \d+$/.test(String(name));
+
   return (
     <div className="space-y-2">
       {bandRows.length === 0 && (
@@ -30,9 +40,11 @@ export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfig
       )}
       {bandRows.map(({ t, i }) => {
         const value = normaliseBandRef(t.y);
+        // A saved exact name maps onto its band so each band appears once, labelled with its name.
+        const named = bandNames.indexOf(value);
+        const selected = named >= 0 ? `band_${named + 1}` : value;
         const options = Array.from({ length: count }, (_, k) => `band_${k + 1}`);
-        for (const n of bandNames) if (n && !options.includes(n)) options.push(n);
-        if (!options.includes(value)) options.push(value);
+        if (!options.includes(selected)) options.push(selected);
         return (
           <div key={i} className="flex items-center gap-2">
             <Input
@@ -41,11 +53,11 @@ export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfig
               value={t.name || ''}
               onChange={e => update(i, { name: e.target.value })}
             />
-            <Select value={value} onValueChange={v => update(i, { y: v })}>
-              <SelectTrigger aria-label="Band" className="h-8 w-32"><SelectValue /></SelectTrigger>
+            <Select value={selected} onValueChange={v => update(i, { y: v, ...(isDefaultName(t.name, value) ? { name: bandLabel(v) } : {}) })}>
+              <SelectTrigger aria-label="Band" className="h-8 w-40"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {options.map(o => (
-                  <SelectItem key={o} value={o}>{o.startsWith('band_') ? `Band ${o.slice(5)}` : o}</SelectItem>
+                  <SelectItem key={o} value={o}>{optionLabel(o)}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
@@ -60,7 +72,7 @@ export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfig
           </div>
         );
       })}
-      <Button type="button" variant="outline" size="sm" onClick={() => onConfigChange({ ...config, traces: addBandTrace(traces, count) })}>
+      <Button type="button" variant="outline" size="sm" onClick={() => onConfigChange({ ...config, traces: addBandTrace(traces, count, bandNames) })}>
         <Plus className="h-4 w-4 mr-1" /> Add band
       </Button>
       <p className="text-xs text-muted-foreground">

@@ -255,7 +255,8 @@ export function ChartSourceForm({
         // Prefer the data entry's band names; otherwise number the bands from 1
         const names = getBandNames(source);
         setBandLabels(prev => {
-          if (prev.length === count) return prev;
+          // Keep labels the user typed; fill numbered or missing ones with the band names
+          if (prev.length === count) return prev.map((l, i) => (!l || l === String(i + 1) ? names[i] || l : l));
           return Array.from({ length: count }, (_, i) => names[i] || String(i + 1));
         });
       })

@@ -22,9 +22,13 @@ export function assignBandRefs(traces: ChartTrace[], fallback: string): ChartTra
 }
 
 /** Append a band trace, choosing the first band not already plotted. */
-export function addBandTrace(traces: ChartTrace[], bandCount: number): ChartTrace[] {
-  const used = new Set(traces.filter(t => typeof t.expression !== 'string').map(t => normaliseBandRef(t.y)));
+export function addBandTrace(traces: ChartTrace[], bandCount: number, bandNames: string[] = []): ChartTrace[] {
+  const used = new Set(traces.filter(t => typeof t.expression !== 'string').map(t => {
+    const ref = normaliseBandRef(t.y);
+    const idx = bandNames.indexOf(ref);
+    return idx >= 0 ? `band_${idx + 1}` : ref;
+  }));
   let n = 1;
   while (n < Math.max(bandCount, 1) && used.has(`band_${n}`)) n++;
-  return [...traces, withTraceColor({ name: `Band ${n}`, type: 'scatter', mode: 'lines+markers', y: `band_${n}` }, getNextColor(traces))];
+  return [...traces, withTraceColor({ name: bandNames[n - 1]?.trim() || `Band ${n}`, type: 'scatter', mode: 'lines+markers', y: `band_${n}` }, getNextColor(traces))];
 }
