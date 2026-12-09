@@ -6,7 +6,8 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Category } from '@/types/category';
-import { effectiveSliceColors, hasCustomSliceColors, setSliceColor } from '@/utils/charts/pieStyle';
+import { effectiveSliceColors, hasCustomSliceColors, setSliceColor, isSliceOverridden, resetSliceColor } from '@/utils/charts/pieStyle';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface PieStyleEditorProps {
@@ -60,19 +61,42 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [
             <Label className="text-sm">Slice colours</Label>
             {custom && (
               <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setColors(undefined)}>
-                {hasCategoryColors ? 'Reset to category colours' : 'Reset to default colours'}
+                Reset all
               </Button>
             )}
           </div>
-          <div className="mt-1 max-h-48 overflow-y-auto space-y-1 pr-1">
-            {fields.map((f, i) => (
-              <div key={`${f}-${i}`} className="flex items-center gap-2">
-                <input type="color" aria-label={`Colour for ${f}`} value={sliceColors[i]}
-                  onChange={e => setColors(setSliceColor(trace, fields, categories, i, e.target.value))}
-                  className="h-7 w-8 rounded border" />
-                <span className="text-sm truncate">{f}</span>
-              </div>
-            ))}
+          <p className="text-xs text-muted-foreground mt-1">Click a slice to change its colour.</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {fields.map((f, i) => {
+              const overridden = isSliceOverridden(trace, fields, categories, i);
+              return (
+                <Popover key={`${f}-${i}`}>
+                  <PopoverTrigger asChild>
+                    <button type="button" aria-label={`Slice colour for ${f}`}
+                      className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs hover:bg-accent">
+                      <span className="h-3 w-3 rounded-full border" style={{ backgroundColor: sliceColors[i] }} />
+                      <span className="truncate max-w-[10rem]">{f}</span>
+                      {overridden && <span className="text-[10px] text-muted-foreground">custom</span>}
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-60 space-y-3">
+                    <p className="text-sm font-medium truncate">{f}</p>
+                    <div className="flex gap-2">
+                      <input type="color" aria-label={`Colour for ${f}`} value={sliceColors[i]}
+                        onChange={e => setColors(setSliceColor(trace, fields, categories, i, e.target.value))}
+                        className="h-9 w-10 rounded border" />
+                      <Input value={sliceColors[i]} readOnly className="font-mono text-xs" />
+                    </div>
+                    {overridden && (
+                      <Button type="button" variant="outline" size="sm" className="w-full"
+                        onClick={() => setColors(resetSliceColor(trace, fields, categories, i))}>
+                        {hasCategoryColors ? 'Reset to category colour' : 'Reset to default colour'}
+                      </Button>
+                    )}
+                  </PopoverContent>
+                </Popover>
+              );
+            })}
           </div>
         </div>
       )}

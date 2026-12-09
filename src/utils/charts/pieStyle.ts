@@ -59,3 +59,22 @@ export function pieTraceProps(trace: PieTraceStyle | undefined, fields: string[]
     ...(Object.keys(marker).length ? { marker } : {}),
   };
 }
+
+/** Colour a slice shows without any trace override: category colour, else the default palette. */
+export function inheritedSliceColor(fields: string[], categories: Category[] | undefined, index: number): string {
+  return matchCategoryColors(fields, categories)?.[index] || TRACE_COLORS[index % TRACE_COLORS.length];
+}
+
+/** True when this slice's shown colour differs from its inherited colour. */
+export function isSliceOverridden(trace: PieTraceStyle | undefined, fields: string[], categories: Category[] | undefined, index: number): boolean {
+  if (!hasCustomSliceColors(trace)) return false;
+  return effectiveSliceColors(trace, fields, categories)[index].toLowerCase() !== inheritedSliceColor(fields, categories, index).toLowerCase();
+}
+
+/** marker.colors after resetting one slice; undefined once no slice differs from its inherited colour. */
+export function resetSliceColor(trace: PieTraceStyle | undefined, fields: string[], categories: Category[] | undefined, index: number): string[] | undefined {
+  const next = effectiveSliceColors(trace, fields, categories);
+  next[index] = inheritedSliceColor(fields, categories, index);
+  const anyOverride = next.some((c, i) => c.toLowerCase() !== inheritedSliceColor(fields, categories, i).toLowerCase());
+  return anyOverride ? next : undefined;
+}
