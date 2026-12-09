@@ -14,7 +14,7 @@ vi.mock('@/hooks/useChartEditorState', () => ({
 }));
 vi.mock('@/components/charts/PlotlyChartViewer', () => ({ PlotlyChartViewer: () => null }));
 vi.mock('../BandLabelEditorDialog', () => ({ BandLabelEditorDialog: () => null }));
-vi.mock('@/components/charts/FieldSelectorDialog', () => ({ FieldSelectorDialog: () => null }));
+vi.mock('@/components/charts/FieldValuesFieldList', () => ({ FieldValuesFieldList: () => null }));
 vi.mock('../ServiceCardList', () => ({
   ServiceCardList: ({ services, onServiceSelect }: any) => <button onClick={() => onServiceSelect(services[0])}>Test service</button>,
 }));

@@ -31,3 +31,4 @@
 - Pixel time-series sampling fields (nodata, projection, maxSamples, maxUnknownReads, maxSampleBytes) live on the source and are converted only by `src/utils/charts/timeSeriesSampling.ts`, which drops empty values so Explorer defaults apply.
 - COG band names are saved as `bandNames` on each data item (taking precedence over STAC `bandLabels`) and read only through `src/utils/charts/bandNames.ts`, so chart band pickers, expressions, presets and previews resolve the same names as the Explorer.
 - The chart editor's last tab, "Advanced", is shown for every chart type and holds engine settings (time-series Sampling options); data-input controls such as CSV "Sort rows by X" stay in Data Sources.
+- Field Values (inline pie) charts pick fields in `FieldValuesFieldList` as a toggle list of detected fields (dataset dropdown when several vector sources), with detection keyed on the source url/format so re-renders never cancel it.
