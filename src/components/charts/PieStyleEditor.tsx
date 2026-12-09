@@ -62,6 +62,19 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors }: PieStyle
         </Select>
       </div>
 
+      <div>
+        <Label className="text-sm">Label position</Label>
+        <Select value={trace.textposition || 'auto'} onValueChange={v => update({ textposition: v === 'auto' ? undefined : v })}>
+          <SelectTrigger className="mt-1" aria-label="Label position"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="auto">Auto</SelectItem>
+            <SelectItem value="inside">Inside slices</SelectItem>
+            <SelectItem value="outside">Outside slices</SelectItem>
+          </SelectContent>
+        </Select>
+        <p className="text-xs text-muted-foreground mt-1">Inside avoids the stack of labels for very small slices.</p>
+      </div>
+
       <div className="flex items-center justify-between">
         <Label htmlFor="pie-sort" className="text-sm">Sort slices largest first</Label>
         <Switch id="pie-sort" checked={trace.sort !== false} onCheckedChange={on => update({ sort: on ? undefined : false })} />

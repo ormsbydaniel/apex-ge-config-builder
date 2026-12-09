@@ -18,6 +18,7 @@ export function matchCategoryColors(fields: string[], categories?: Category[]): 
 export type PieTraceStyle = Pick<ChartTrace, any> & {
   hole?: number;
   textinfo?: string;
+  textposition?: 'auto' | 'inside' | 'outside';
   sort?: boolean;
   marker?: { line?: { color?: string; width?: number }; [k: string]: unknown };
 };
@@ -31,6 +32,7 @@ export function pieTraceProps(trace: PieTraceStyle | undefined, fields: string[]
   return {
     hole: t.hole ?? 0,
     textinfo: t.textinfo || 'percent',
+    ...(t.textposition && t.textposition !== 'auto' ? { textposition: t.textposition } : {}),
     ...(t.sort === false ? { sort: false } : {}),
     ...(Object.keys(marker).length ? { marker } : {}),
   };

@@ -19,3 +19,10 @@ describe('pie styling', () => {
     expect(p.marker.colors).toEqual(['#000000']);
   });
 });
+
+describe('pie label position', () => {
+  it('passes inside/outside to Plotly and omits auto', () => {
+    expect(pieTraceProps({ textposition: 'inside' }, []).textposition).toBe('inside');
+    expect('textposition' in pieTraceProps({ textposition: 'auto' }, [])).toBe(false);
+  });
+});
