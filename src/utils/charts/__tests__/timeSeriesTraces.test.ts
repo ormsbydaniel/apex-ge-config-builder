@@ -20,3 +20,16 @@ describe('time-series traces', () => {
     expect(out[1].y).toBe('band_2');
   });
 });
+
+describe('band trace colours', () => {
+  it('gives each new band its own explicit colour', async () => {
+    const { addBandTrace, assignBandRefs } = await import('../timeSeriesTraces');
+    const first = assignBandRefs([{ name: 'Value', type: 'scatter', y: 'band_1' }], 'band_1');
+    const two = addBandTrace(first, 4);
+    const colours = two.map(t => t.line?.color);
+    expect(colours[0]).toBeTruthy();
+    expect(colours[1]).toBeTruthy();
+    expect(colours[0]).not.toBe(colours[1]);
+    expect(two[1].marker?.color).toBe(colours[1]);
+  });
+});

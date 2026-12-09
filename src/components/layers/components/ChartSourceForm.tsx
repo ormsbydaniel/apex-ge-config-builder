@@ -393,7 +393,7 @@ export function ChartSourceForm({
       delete (next as any).x;
       delete (next as any).pie;
       if (!prev.traces || prev.traces.length === 0) {
-        next.traces = [{ name: 'Value', type: 'scatter', mode: 'lines+markers', y: timeSeriesBand }];
+        next.traces = assignBandRefs([{ name: 'Value', type: 'scatter', mode: 'lines+markers', y: timeSeriesBand }], timeSeriesBand);
         setSelectedTraceIndex(0);
       } else {
         next.traces = assignBandRefs(prev.traces, timeSeriesBand);

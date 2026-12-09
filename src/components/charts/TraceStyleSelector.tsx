@@ -1,3 +1,4 @@
+import { TRACE_COLORS } from '@/utils/colorPalettes';
 import { Fragment } from 'react';
 import { hasErrorBars } from '@/utils/charts/errorBars';
 import { ChartTrace } from '@/types/chart';
@@ -24,7 +25,7 @@ export function TraceStyleSelector({ traces, selectedIndex, onSelect, showErrorB
         const color = trace.type === 'bar'
           ? trace.marker?.color || trace.line?.color
           : trace.line?.color || trace.marker?.color;
-        const traceColor = typeof color === 'string' ? color : 'hsl(var(--primary))';
+        const traceColor = typeof color === 'string' ? color : TRACE_COLORS[index % TRACE_COLORS.length];
         const errorActive = selectedErrorBarIndex === index;
         return (
           <Fragment key={index}>

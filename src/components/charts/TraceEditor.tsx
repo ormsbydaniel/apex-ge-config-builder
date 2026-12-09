@@ -1,3 +1,4 @@
+import { TRACE_COLORS } from '@/utils/colorPalettes';
 import React from 'react';
 import { ChartTrace } from '@/types/chart';
 import { Button } from '@/components/ui/button';
@@ -30,9 +31,10 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
   const hasMarkers = trace.mode?.includes('markers') ?? false;
   const hasFill = trace.fill && trace.fill !== 'none';
 
-  const lineColor = extractHexColor(trace.line?.color, '#2563eb');
-  const markerColor = extractHexColor(trace.marker?.color, '#2563eb');
-  const fillColor = extractHexColor(trace.fillcolor, '#2563eb');
+  const defaultColor = TRACE_COLORS[(traceIndex ?? 0) % TRACE_COLORS.length];
+  const lineColor = extractHexColor(trace.line?.color, extractHexColor(trace.marker?.color, defaultColor));
+  const markerColor = extractHexColor(trace.marker?.color, lineColor);
+  const fillColor = extractHexColor(trace.fillcolor, lineColor);
   const fillOpacity = extractOpacity(trace.fillcolor, 0.3);
 
   const updateMode = (lines: boolean, markers: boolean) => {
