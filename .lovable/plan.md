@@ -32,7 +32,11 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 ## Phase 3 — Missing CSV options
 
 6. [done] "Sort rows by X" toggle for Direct URL, From Service and Lookup URL (`sortRows: "x"`).
-7. [done] "Error bars" column picker per CSV trace in Styling (`errorY`), shown in the preview.
+7. [done] Error bars as a Plotly-style `error_y` object per trace, with an Error bars tab and styling badges.
+
+## Phase 3b — Fix dataset and COG source pickers (Project monitoring finding)
+
+7b. The vector dataset picker (Lookup URL charts) and the sample COG source picker (pixel charts) show no selection, and choosing an option breaks field detection, the sample feature and band sampling. An earlier band-picker change gave their options band values instead of position numbers. Restore the position-number values on those two pickers only, leave the band pickers alone, and add a small test that choosing the second dataset or COG selects it.
 
 ## Phase 4 — Time-series sampling options
 
@@ -56,4 +60,4 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 
 ## Order
 
-Phase 1 → your check → Phases 2–5 → plan Phase 6.
+Phase 1 → your check → Phases 2–3 [done] → Phase 3b → Phases 4–5 → plan Phase 6.
