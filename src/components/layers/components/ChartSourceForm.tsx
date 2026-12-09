@@ -1372,7 +1372,14 @@ export function ChartSourceForm({
                         Set up the data in Data Sources first.
                       </p>
                     ) : isFieldValuesMode ? (
-                      <ChartTypeSelector config={chartConfig} onChange={setChartConfig} restrictToPie />
+                      <>
+                        <ChartTypeSelector config={chartConfig} onChange={setChartConfig} restrictToPie />
+                        <PieStyleEditor
+                          config={chartConfig}
+                          onChange={setChartConfig}
+                          hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                        />
+                      </>
                     ) : isTimeSeriesReady ? (
                     <>
                       <ChartTypeSelector
