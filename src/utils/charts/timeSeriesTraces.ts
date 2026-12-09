@@ -32,3 +32,33 @@ export function addBandTrace(traces: ChartTrace[], bandCount: number, bandNames:
   while (n < Math.max(bandCount, 1) && used.has(`band_${n}`)) n++;
   return [...traces, withTraceColor({ name: bandNames[n - 1]?.trim() || `Band ${n}`, type: 'scatter', mode: 'lines+markers', y: `band_${n}` }, getNextColor(traces))];
 }
+
+/** Display name for band N (1-based): its data-entry name, or "Band N". */
+export function bandDisplayName(n: number, bandNames: string[] = []): string {
+  return bandNames[n - 1]?.trim() || `Band ${n}`;
+}
+
+/** 1-based band number a saved reference points at, or undefined. */
+export function bandNumberOf(y: unknown, bandNames: string[] = []): number | undefined {
+  const ref = normaliseBandRef(y, '');
+  const m = /^band_(\d+)$/.exec(ref);
+  if (m) return Number(m[1]);
+  const idx = bandNames.indexOf(ref);
+  return idx >= 0 ? idx + 1 : undefined;
+}
+
+/**
+ * Switch band N on or off. Switching on appends a trace named after the band with the next colour,
+ * or restores `remembered` styling; switching off removes every trace for that band.
+ */
+export function toggleBandTrace(
+  traces: ChartTrace[], n: number, on: boolean, bandNames: string[] = [], remembered?: ChartTrace,
+): ChartTrace[] {
+  const isBand = (t: ChartTrace) => typeof t.expression !== 'string' && bandNumberOf(t.y, bandNames) === n;
+  if (!on) return traces.filter(t => !isBand(t));
+  if (traces.some(isBand)) return traces;
+  const trace = remembered
+    ? { ...remembered, y: `band_${n}` }
+    : withTraceColor({ name: bandDisplayName(n, bandNames), type: 'scatter', mode: 'lines+markers', y: `band_${n}` }, getNextColor(traces));
+  return [...traces, trace];
+}

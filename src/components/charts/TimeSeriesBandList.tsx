@@ -1,82 +1,52 @@
-import React from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Plus, Trash2 } from 'lucide-react';
-import type { ChartConfig } from '@/types/chart';
-import { addBandTrace, normaliseBandRef } from '@/utils/charts/timeSeriesTraces';
+import React, { useRef } from 'react';
+import { Switch } from '@/components/ui/switch';
+import type { ChartConfig, ChartTrace } from '@/types/chart';
+import { bandDisplayName, bandNumberOf, toggleBandTrace } from '@/utils/charts/timeSeriesTraces';
 
 interface Props {
   config: ChartConfig;
   bandCount: number;
-  /** Band names from the data entries; offered alongside band numbers. */
+  /** Band names from the data entries; override "Band N". */
   bandNames?: string[];
   onConfigChange: (c: ChartConfig) => void;
 }
 
-/** One row per band series on a pixel time-series chart; formulas are added in Expressions. */
+/** Toggle list of every band, like CSV "Columns to plot"; labels are overridden in Styling. */
 export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfigChange }: Props) {
   const traces = config.traces || [];
   const count = Math.max(bandCount, 1);
-  const bandRows = traces.map((t, i) => ({ t, i })).filter(r => typeof r.t.expression !== 'string');
-  const update = (i: number, patch: Partial<(typeof traces)[number]>) =>
-    onConfigChange({ ...config, traces: traces.map((t, j) => (j === i ? { ...t, ...patch } : t)) });
-  const remove = (i: number) => onConfigChange({ ...config, traces: traces.filter((_, j) => j !== i) });
+  const remembered = useRef<Record<number, ChartTrace>>({});
+  const traceFor = (n: number) =>
+    traces.find(t => typeof t.expression !== 'string' && bandNumberOf(t.y, bandNames) === n);
 
-  const nameOf = (ref: string) => (/^band_\d+$/.test(ref) ? bandNames[Number(ref.slice(5)) - 1]?.trim() : undefined);
-  const bandLabel = (ref: string) => nameOf(ref) || (ref.startsWith('band_') ? `Band ${ref.slice(5)}` : ref);
-  const optionLabel = (ref: string) => {
-    const n = nameOf(ref);
-    return n ? `${n} (band ${ref.slice(5)})` : bandLabel(ref);
+  const toggle = (n: number, on: boolean) => {
+    if (!on) {
+      const t = traceFor(n);
+      if (t) remembered.current[n] = t;
+    }
+    onConfigChange({ ...config, traces: toggleBandTrace(traces, n, on, bandNames, on ? remembered.current[n] : undefined) });
   };
-  // Series still carrying an automatic name follow the band when it changes.
-  const isDefaultName = (name: unknown, ref: string) =>
-    !name || name === 'Value' || name === bandLabel(ref) || /^Band \d+$/.test(String(name));
 
   return (
     <div className="space-y-2">
-      {bandRows.length === 0 && (
-        <p className="text-xs text-muted-foreground">No band series — this chart only plots expressions.</p>
-      )}
-      {bandRows.map(({ t, i }) => {
-        const value = normaliseBandRef(t.y);
-        // A saved exact name maps onto its band so each band appears once, labelled with its name.
-        const named = bandNames.indexOf(value);
-        const selected = named >= 0 ? `band_${named + 1}` : value;
-        const options = Array.from({ length: count }, (_, k) => `band_${k + 1}`);
-        if (!options.includes(selected)) options.push(selected);
-        return (
-          <div key={i} className="flex items-center gap-2">
-            <Input
-              aria-label="Series name"
-              className="h-8 flex-1"
-              value={t.name || ''}
-              onChange={e => update(i, { name: e.target.value })}
-            />
-            <Select value={selected} onValueChange={v => update(i, { y: v, ...(isDefaultName(t.name, value) ? { name: bandLabel(v) } : {}) })}>
-              <SelectTrigger aria-label="Band" className="h-8 w-40"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {options.map(o => (
-                  <SelectItem key={o} value={o}>{optionLabel(o)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Button
-              type="button" variant="ghost" size="icon" className="h-8 w-8"
-              aria-label="Remove series"
-              disabled={traces.length <= 1}
-              onClick={() => remove(i)}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
-          </div>
-        );
-      })}
-      <Button type="button" variant="outline" size="sm" onClick={() => onConfigChange({ ...config, traces: addBandTrace(traces, count, bandNames) })}>
-        <Plus className="h-4 w-4 mr-1" /> Add band
-      </Button>
+      <p className="text-xs font-medium">Bands to plot</p>
+      <div className="rounded-md border divide-y max-h-64 overflow-y-auto">
+        {Array.from({ length: count }, (_, k) => k + 1).map(n => {
+          const t = traceFor(n);
+          const color = t?.line?.color || t?.marker?.color;
+          return (
+            <label key={n} className="flex items-center justify-between gap-2 px-2 py-1.5 text-sm cursor-pointer">
+              <span className="flex items-center gap-2 min-w-0">
+                <span className="h-2.5 w-2.5 rounded-full shrink-0 border" style={{ background: color || 'transparent' }} />
+                <span className="truncate">{bandDisplayName(n, bandNames)}</span>
+              </span>
+              <Switch aria-label={`Plot ${bandDisplayName(n, bandNames)}`} checked={!!t} onCheckedChange={v => toggle(n, v)} />
+            </label>
+          );
+        })}
+      </div>
       <p className="text-xs text-muted-foreground">
-        Each series samples its own band from every dated dataset. Add formulas in the Expressions section.
+        Each band is sampled from every dated dataset. Rename series under Styling → Label; add formulas in Expressions.
       </p>
     </div>
   );

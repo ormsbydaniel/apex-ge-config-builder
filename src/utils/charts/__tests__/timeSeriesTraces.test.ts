@@ -33,3 +33,18 @@ describe('band trace colours', () => {
     expect(two[1].marker?.color).toBe(colours[1]);
   });
 });
+
+import { toggleBandTrace as tbt, bandDisplayName as bdn } from '../timeSeriesTraces';
+describe('band toggle list', () => {
+  it('names bands from data-entry names, falling back to Band N', () => {
+    expect(bdn(1, ['Blue'])).toBe('Blue');
+    expect(bdn(4, ['Blue'])).toBe('Band 4');
+  });
+  it('switching a band on adds one named trace, off removes it', () => {
+    const on = tbt([], 2, true, ['Blue', 'Green']);
+    expect(on).toHaveLength(1);
+    expect(on[0]).toMatchObject({ name: 'Green', y: 'band_2' });
+    expect(tbt(on, 2, true, ['Blue', 'Green'])).toHaveLength(1);
+    expect(tbt(on, 2, false, ['Blue', 'Green'])).toHaveLength(0);
+  });
+});

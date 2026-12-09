@@ -28,7 +28,7 @@ import { ErrorBarStyleEditor } from '@/components/charts/ErrorBarStyleEditor';
 import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
 import { TimeSeriesBandList } from '@/components/charts/TimeSeriesBandList';
 import { getBandNames } from '@/utils/charts/bandNames';
-import { assignBandRefs, normaliseBandRef } from '@/utils/charts/timeSeriesTraces';
+import { assignBandRefs, normaliseBandRef, bandDisplayName, bandNumberOf } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
@@ -394,7 +394,7 @@ export function ChartSourceForm({
       delete (next as any).x;
       delete (next as any).pie;
       if (!prev.traces || prev.traces.length === 0) {
-        next.traces = assignBandRefs([{ name: 'Value', type: 'scatter', mode: 'lines+markers', y: timeSeriesBand }], timeSeriesBand);
+        next.traces = assignBandRefs([{ name: bandDisplayName(bandNumberOf(timeSeriesBand, tsBandNames) || 1, tsBandNames), type: 'scatter', mode: 'lines+markers', y: timeSeriesBand }], timeSeriesBand);
         setSelectedTraceIndex(0);
       } else {
         next.traces = assignBandRefs(prev.traces, timeSeriesBand);
