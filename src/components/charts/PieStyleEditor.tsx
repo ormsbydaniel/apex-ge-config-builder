@@ -44,28 +44,26 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [
     update({ marker: Object.keys(marker).length ? marker : undefined });
   };
 
-  return (
-    <section className="space-y-4 rounded-md border p-3">
-      <h4 className="text-sm font-medium">Pie styling</h4>
-      <p className="text-xs text-muted-foreground">
-        {custom
-          ? 'Custom slice colours.'
-          : hasCategoryColors
-            ? 'Slice colours are inherited from the layer categories.'
-            : 'No layer categories match these fields, so slices use the default colours.'}
-      </p>
+  const note = custom
+    ? 'Custom slice colours'
+    : hasCategoryColors
+      ? 'Colours come from the layer categories'
+      : 'No layer categories match these fields, so default colours are used';
+  const row = 'flex items-center justify-between gap-3';
+  const lbl = 'text-xs shrink-0';
 
-      {fields.length > 0 && (
+  return (
+    <section className="space-y-3 rounded-md border p-3">
+      {fields.length > 0 ? (
         <div>
-          <div className="flex items-center justify-between">
-            <Label className="text-sm">Slice colours</Label>
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-xs text-muted-foreground">{note} — click a slice to change it.</p>
             {custom && (
-              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setColors(undefined)}>
+              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs shrink-0" onClick={() => setColors(undefined)}>
                 Reset all
               </Button>
             )}
           </div>
-          <p className="text-xs text-muted-foreground mt-1">Click a slice to change its colour.</p>
           <div className="mt-2 flex flex-wrap gap-1.5">
             {fields.map((f, i) => {
               const overridden = isSliceOverridden(trace, fields, categories, i);
@@ -99,61 +97,65 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [
             })}
           </div>
         </div>
+      ) : (
+        <p className="text-xs text-muted-foreground">{note}.</p>
       )}
 
-      <div>
-        <Label className="text-sm">Donut hole</Label>
-        <div className="flex items-center gap-4 mt-2">
-          <Slider value={[(trace.hole || 0) * 100]} onValueChange={([h]) => update({ hole: h ? h / 100 : undefined })}
-            min={0} max={70} step={5} className="flex-1" aria-label="Donut hole" />
-          <span className="text-sm text-muted-foreground w-12">{Math.round((trace.hole || 0) * 100)}%</span>
-        </div>
-      </div>
-
-      <div>
-        <Label className="text-sm">Slice text</Label>
-        <Select value={trace.textinfo || 'percent'} onValueChange={v => update({ textinfo: v === 'percent' ? undefined : v })}>
-          <SelectTrigger className="mt-1"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="percent">Percent</SelectItem>
-            <SelectItem value="label+percent">Label and percent</SelectItem>
-            <SelectItem value="value">Value</SelectItem>
-            <SelectItem value="label">Label</SelectItem>
-            <SelectItem value="none">None</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div>
-        <Label className="text-sm">Label position</Label>
-        <Select value={trace.textposition || 'auto'} onValueChange={v => update({ textposition: v === 'auto' ? undefined : v })}>
-          <SelectTrigger className="mt-1" aria-label="Label position"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="auto">Auto</SelectItem>
-            <SelectItem value="inside">Inside slices</SelectItem>
-            <SelectItem value="outside">Outside slices</SelectItem>
-          </SelectContent>
-        </Select>
-        <p className="text-xs text-muted-foreground mt-1">Inside avoids the stack of labels for very small slices.</p>
-      </div>
-
-      <div className="flex items-center justify-between">
-        <Label htmlFor="pie-sort" className="text-sm">Sort slices largest first</Label>
-        <Switch id="pie-sort" checked={trace.sort !== false} onCheckedChange={on => update({ sort: on ? undefined : false })} />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <Label className="text-sm">Border colour</Label>
-          <div className="flex gap-2 mt-1">
-            <input type="color" aria-label="Border colour" value={line.color || '#ffffff'}
-              onChange={e => updateLine({ color: e.target.value })} className="h-9 w-10 rounded border" />
-            <Input value={line.color || ''} placeholder="none" onChange={e => updateLine({ color: e.target.value })} />
+      <h4 className="text-sm font-medium pt-1">Chart options</h4>
+      <div className="space-y-2">
+        <div className={row}>
+          <Label className={lbl}>Donut hole</Label>
+          <div className="flex items-center gap-2 w-40">
+            <Slider value={[(trace.hole || 0) * 100]} onValueChange={([h]) => update({ hole: h ? h / 100 : undefined })}
+              min={0} max={70} step={5} className="flex-1" aria-label="Donut hole" />
+            <span className="text-xs text-muted-foreground w-8 text-right">{Math.round((trace.hole || 0) * 100)}%</span>
           </div>
         </div>
-        <div>
-          <Label className="text-sm">Border width</Label>
-          <Input type="number" min={0} max={10} className="mt-1" value={line.width ?? ''} placeholder="0"
+
+        <div className={row}>
+          <Label className={lbl}>Slice text</Label>
+          <Select value={trace.textinfo || 'percent'} onValueChange={v => update({ textinfo: v === 'percent' ? undefined : v })}>
+            <SelectTrigger className="h-8 w-40 text-xs" aria-label="Slice text"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="percent">Percent</SelectItem>
+              <SelectItem value="label+percent">Label and percent</SelectItem>
+              <SelectItem value="value">Value</SelectItem>
+              <SelectItem value="label">Label</SelectItem>
+              <SelectItem value="none">None</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className={row}>
+          <Label className={lbl} title="Inside avoids the stack of labels for very small slices.">Label position</Label>
+          <Select value={trace.textposition || 'auto'} onValueChange={v => update({ textposition: v === 'auto' ? undefined : v })}>
+            <SelectTrigger className="h-8 w-40 text-xs" aria-label="Label position"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="auto">Auto</SelectItem>
+              <SelectItem value="inside">Inside slices</SelectItem>
+              <SelectItem value="outside">Outside slices</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className={row}>
+          <Label htmlFor="pie-sort" className={lbl}>Sort largest first</Label>
+          <Switch id="pie-sort" checked={trace.sort !== false} onCheckedChange={on => update({ sort: on ? undefined : false })} />
+        </div>
+
+        <div className={row}>
+          <Label className={lbl}>Border colour</Label>
+          <div className="flex gap-1.5 w-40">
+            <input type="color" aria-label="Border colour" value={line.color || '#ffffff'}
+              onChange={e => updateLine({ color: e.target.value })} className="h-8 w-9 rounded border shrink-0" />
+            <Input value={line.color || ''} placeholder="none" className="h-8 text-xs font-mono"
+              onChange={e => updateLine({ color: e.target.value })} />
+          </div>
+        </div>
+
+        <div className={row}>
+          <Label className={lbl}>Border width</Label>
+          <Input type="number" min={0} max={10} className="h-8 w-20 text-xs" value={line.width ?? ''} placeholder="0" aria-label="Border width"
             onChange={e => updateLine({ width: e.target.value === '' ? undefined : Number(e.target.value) })} />
         </div>
       </div>
