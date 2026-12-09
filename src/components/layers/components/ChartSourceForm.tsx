@@ -1404,12 +1404,7 @@ export function ChartSourceForm({
                           hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
                           fields={inlineFields}
                           categories={categories}
-                          inlineValues={isFieldValuesMode ? fvValues?.values : undefined}
                         />
-                        {isFieldValuesMode && fvUrl && (
-                          <FeatureSampleNavigator index={fvIndex} count={fvSample?.features.length ?? 0} truncated={!!fvSample?.truncated}
-                            label={featureLabel(fvFeature, fvIndex)} missing={fvValues?.missing ?? 0} loading={fvLoading} error={fvError} onChange={setFvIndex} />
-                        )}
                       </>
                     ) : isTimeSeriesReady ? (
                     <>
@@ -1642,7 +1637,12 @@ export function ChartSourceForm({
                           sampleSeries={isTimeSeriesReady ? tsSample?.values : undefined}
                           sampleBandNames={tsBandNames}
                           categories={categories}
+                          inlineValues={isFieldValuesMode ? fvValues?.values : undefined}
                         />
+                        {isFieldValuesMode && fvUrl && (
+                          <FeatureSampleNavigator index={fvIndex} count={fvSample?.features.length ?? 0} truncated={!!fvSample?.truncated}
+                            label={featureLabel(fvFeature, fvIndex)} missing={fvValues?.missing ?? 0} loading={fvLoading} error={fvError} onChange={setFvIndex} />
+                        )}
                         {isTimeSeriesReady && tsSampleProgress && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">
                             Sampling {tsSampleProgress.done}/{tsSampleProgress.total} dates… preview shows placeholder values until done
