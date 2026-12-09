@@ -1,5 +1,6 @@
 import type { Category } from '@/types/category';
 import type { ChartTrace } from '@/types/chart';
+import { TRACE_COLORS } from '@/utils/colorPalettes';
 
 /**
  * Slice colours from layer categories, matched to field names by label
@@ -23,10 +24,31 @@ export type PieTraceStyle = Pick<ChartTrace, any> & {
   marker?: { line?: { color?: string; width?: number }; [k: string]: unknown };
 };
 
-/** Pie properties a saved trace passes to Plotly; categories win over marker colours. */
+/** True when the trace sets its own slice colours. */
+export function hasCustomSliceColors(trace: PieTraceStyle | undefined): boolean {
+  const c = (trace?.marker as any)?.colors;
+  return Array.isArray(c) && c.length > 0;
+}
+
+/** Colour each slice shows: trace marker colours, else category colours, else the default palette. */
+export function effectiveSliceColors(trace: PieTraceStyle | undefined, fields: string[], categories?: Category[]): string[] {
+  const own: unknown[] = hasCustomSliceColors(trace) ? (trace!.marker as any).colors : [];
+  const cats = matchCategoryColors(fields, categories);
+  return fields.map((_, i) =>
+    (typeof own[i] === 'string' && own[i]) as string || cats?.[i] || TRACE_COLORS[i % TRACE_COLORS.length]);
+}
+
+/** Full marker.colors array after changing one slice, so every slice keeps the colour it showed. */
+export function setSliceColor(trace: PieTraceStyle | undefined, fields: string[], categories: Category[] | undefined, index: number, color: string): string[] {
+  const next = effectiveSliceColors(trace, fields, categories);
+  next[index] = color;
+  return next;
+}
+
+/** Pie properties a saved trace passes to Plotly; trace marker colours win over categories, as in the Explorer. */
 export function pieTraceProps(trace: PieTraceStyle | undefined, fields: string[], categories?: Category[]) {
   const t = trace || {};
-  const colors = matchCategoryColors(fields, categories) ?? (t.marker as any)?.colors;
+  const colors = hasCustomSliceColors(t) ? (t.marker as any).colors : matchCategoryColors(fields, categories);
   const marker: any = { ...(t.marker || {}) };
   if (colors) marker.colors = colors;
   return {

@@ -1378,6 +1378,8 @@ export function ChartSourceForm({
                           config={chartConfig}
                           onChange={setChartConfig}
                           hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                          fields={inlineFields}
+                          categories={categories}
                         />
                       </>
                     ) : isTimeSeriesReady ? (
@@ -1462,6 +1464,8 @@ export function ChartSourceForm({
                             config={chartConfig}
                             onChange={setChartConfig}
                             hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                          fields={inlineFields}
+                          categories={categories}
                           />
                         )}
                         {displayType === 'bar' && (

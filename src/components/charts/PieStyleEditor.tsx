@@ -4,16 +4,21 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import type { Category } from '@/types/category';
+import { effectiveSliceColors, hasCustomSliceColors, setSliceColor } from '@/utils/charts/pieStyle';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface PieStyleEditorProps {
   config: ChartConfig;
   onChange: (config: ChartConfig) => void;
   hasCategoryColors: boolean;
+  fields?: string[];
+  categories?: Category[];
 }
 
 /** Styling for Field Values pie charts; values live on traces[0], which the Explorer passes to Plotly. */
-export function PieStyleEditor({ config, onChange, hasCategoryColors }: PieStyleEditorProps) {
+export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [], categories }: PieStyleEditorProps) {
   const trace: any = config.traces?.[0] || { y: 'value' };
   const line = trace.marker?.line || {};
 
@@ -30,14 +35,47 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors }: PieStyle
     update({ marker: Object.keys(marker).length ? marker : undefined });
   };
 
+  const custom = hasCustomSliceColors(trace);
+  const sliceColors = effectiveSliceColors(trace, fields, categories);
+  const setColors = (colors: string[] | undefined) => {
+    const marker = { ...(trace.marker || {}) };
+    if (colors) marker.colors = colors; else delete marker.colors;
+    update({ marker: Object.keys(marker).length ? marker : undefined });
+  };
+
   return (
     <section className="space-y-4 rounded-md border p-3">
       <h4 className="text-sm font-medium">Pie styling</h4>
       <p className="text-xs text-muted-foreground">
-        {hasCategoryColors
-          ? 'Slice colours come from the layer categories.'
-          : 'No layer categories match these fields, so slices use the default colours.'}
+        {custom
+          ? 'Custom slice colours.'
+          : hasCategoryColors
+            ? 'Slice colours are inherited from the layer categories.'
+            : 'No layer categories match these fields, so slices use the default colours.'}
       </p>
+
+      {fields.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between">
+            <Label className="text-sm">Slice colours</Label>
+            {custom && (
+              <Button type="button" variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setColors(undefined)}>
+                {hasCategoryColors ? 'Reset to category colours' : 'Reset to default colours'}
+              </Button>
+            )}
+          </div>
+          <div className="mt-1 max-h-48 overflow-y-auto space-y-1 pr-1">
+            {fields.map((f, i) => (
+              <div key={`${f}-${i}`} className="flex items-center gap-2">
+                <input type="color" aria-label={`Colour for ${f}`} value={sliceColors[i]}
+                  onChange={e => setColors(setSliceColor(trace, fields, categories, i, e.target.value))}
+                  className="h-7 w-8 rounded border" />
+                <span className="text-sm truncate">{f}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div>
         <Label className="text-sm">Donut hole</Label>
