@@ -1,5 +1,3 @@
-import { ChevronRight } from 'lucide-react';
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { DEFAULT_MAX_SAMPLE_BYTES, type SamplingDraft } from '@/utils/charts/timeSeriesSampling';
@@ -18,15 +16,12 @@ const FIELDS: { key: keyof SamplingDraft; label: string; help: string; placehold
 ];
 
 export function TimeSeriesSamplingOptions({ value, onChange }: Props) {
-  const anySet = Object.values(value).some(v => v.trim() !== '');
   return (
-    <Collapsible defaultOpen={anySet} className="rounded-md border">
-      <CollapsibleTrigger className="group flex w-full items-center gap-2 px-3 py-2 text-sm font-medium">
-        <ChevronRight className="h-4 w-4 transition-transform group-data-[state=open]:rotate-90" />
-        Advanced sampling
-        <span className="text-xs font-normal text-muted-foreground">(optional, empty fields use the Explorer defaults)</span>
-      </CollapsibleTrigger>
-      <CollapsibleContent className="space-y-3 px-3 pb-3">
+    <section className="rounded-md border p-3 space-y-3">
+      <div>
+        <h3 className="text-sm font-medium">Sampling options</h3>
+        <p className="text-xs text-muted-foreground">Optional. Empty fields use the Explorer defaults.</p>
+      </div>
         {FIELDS.map(f => (
           <div key={f.key} className="space-y-1">
             <Label htmlFor={`ts-sampling-${f.key}`} className="text-xs">{f.label}</Label>
@@ -41,7 +36,6 @@ export function TimeSeriesSamplingOptions({ value, onChange }: Props) {
             <p className="text-xs text-muted-foreground">{f.help}</p>
           </div>
         ))}
-      </CollapsibleContent>
-    </Collapsible>
+    </section>
   );
 }

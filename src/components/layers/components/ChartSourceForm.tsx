@@ -973,6 +973,7 @@ export function ChartSourceForm({
                 <TabsTrigger value="styling">Styling</TabsTrigger>
                 <TabsTrigger value="axes">Axes</TabsTrigger>
                 <TabsTrigger value="legend">Legend</TabsTrigger>
+                <TabsTrigger value="advanced">Advanced</TabsTrigger>
               </TabsList>
 
               <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,11fr)] gap-6 mt-4">
@@ -1181,8 +1182,6 @@ export function ChartSourceForm({
                       </div>
                       <TimeSeriesBandList config={chartConfig} bandCount={tsBandCount} bandNames={tsBandNames} onConfigChange={setChartConfig} />
                     </div>
-
-                    <TimeSeriesSamplingOptions value={tsSampling} onChange={setTsSampling} />
 
                     <div className="p-3 rounded-md border bg-muted/30 text-sm">
                       <p className="font-medium">
@@ -1597,6 +1596,16 @@ export function ChartSourceForm({
                       </p>
                     ) : (
                       <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="legend" />
+                    )}
+                  </TabsContent>
+
+                  <TabsContent value="advanced" className="mt-0 space-y-4">
+                    {isTimeSeriesMode ? (
+                      <TimeSeriesSamplingOptions value={tsSampling} onChange={setTsSampling} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        This chart type has no advanced settings.
+                      </p>
                     )}
                   </TabsContent>
                 </div>
