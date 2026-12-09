@@ -1,4 +1,5 @@
 import React, { useRef } from 'react';
+import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import type { ChartConfig, ChartTrace } from '@/types/chart';
 import { bandDisplayName, bandNumberOf, toggleBandTrace } from '@/utils/charts/timeSeriesTraces';
@@ -27,9 +28,25 @@ export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfig
     onConfigChange({ ...config, traces: toggleBandTrace(traces, n, on, bandNames, on ? remembered.current[n] : undefined) });
   };
 
+  const setAll = (on: boolean) => {
+    let next = traces;
+    for (let n = 1; n <= count; n++) {
+      if (!on) { const t = traceFor(n); if (t) remembered.current[n] = t; }
+      next = toggleBandTrace(next, n, on, bandNames, on ? remembered.current[n] : undefined);
+    }
+    onConfigChange({ ...config, traces: next });
+  };
+
   return (
     <div className="space-y-2">
-      <p className="text-xs font-medium">Bands to plot</p>
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-medium">Bands to plot</p>
+        <div className="flex items-center gap-1">
+          <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setAll(true)}>All on</Button>
+          <span className="text-xs text-muted-foreground">|</span>
+          <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setAll(false)}>All off</Button>
+        </div>
+      </div>
       <div className="rounded-md border divide-y max-h-64 overflow-y-auto">
         {Array.from({ length: count }, (_, k) => k + 1).map(n => {
           const t = traceFor(n);

@@ -27,6 +27,7 @@ import { ErrorBarsEditor } from '@/components/charts/ErrorBarsEditor';
 import { ErrorBarStyleEditor } from '@/components/charts/ErrorBarStyleEditor';
 import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
 import { TimeSeriesBandList } from '@/components/charts/TimeSeriesBandList';
+import { bandExpressionName, bandExpressionRef } from '@/utils/charts/bandPresets';
 import { getBandNames } from '@/utils/charts/bandNames';
 import { assignBandRefs, normaliseBandRef, bandDisplayName, bandNumberOf } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
@@ -1391,9 +1392,9 @@ export function ChartSourceForm({
                         <ExpressionsEditor
                           config={chartConfig}
                           columns={tsAliases.map(a => a.alias)}
-                          chips={tsAliases.filter(a => a.alias.startsWith('band_')).map(a => a.alias)}
+                          chips={Array.from({ length: Math.max(tsBandCount, 1) }, (_, k) => bandExpressionName(k + 1, tsBandNames))}
                           chipLabel="Click a band to insert it ([4] also works)"
-                          placeholder="([band_3] + [band_4]) / ([band_4] - [band_3])"
+                          placeholder={`(${bandExpressionRef(3, tsBandNames)} + ${bandExpressionRef(4, tsBandNames)}) / (${bandExpressionRef(4, tsBandNames)} - ${bandExpressionRef(3, tsBandNames)})`}
                           presets={timeSeriesIndexPresets(Math.max(tsBandCount, 1), tsBandNames)}
                           intro={<>Combines bands at each date with <span className="font-mono">+ − × ÷</span> and brackets. The Explorer samples every referenced band from each dated dataset.</>}
                           onConfigChange={setChartConfig}

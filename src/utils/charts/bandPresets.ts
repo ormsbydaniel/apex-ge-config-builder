@@ -1,5 +1,15 @@
 import { INDEX_RECIPES, resolveIndexBands } from '@/utils/rgbComposite/indices';
-import type { ExpressionPreset } from './expression';
+import { formatColumnReference, type ExpressionPreset } from './expression';
+
+/** Name used for band N in formulas: its saved band name, else `band_N`. */
+export function bandExpressionName(n: number, bandNames: string[] = []): string {
+  return bandNames[n - 1]?.trim() || `band_${n}`;
+}
+
+/** Bracketed reference for band N, e.g. `[B08]` or `[band_8]`. */
+export function bandExpressionRef(n: number, bandNames: string[] = []): string {
+  return formatColumnReference(bandExpressionName(n, bandNames));
+}
 
 /**
  * Normalised-difference presets for pixel time series, reusing the map's
@@ -13,7 +23,9 @@ export function timeSeriesIndexPresets(bandCount: number, bandLabels?: string[])
       name: r.name,
       hint: r.formula,
       available: !!bands,
-      expression: bands ? `([band_${bands[0]}] - [band_${bands[1]}]) / ([band_${bands[0]}] + [band_${bands[1]}])` : '',
+      expression: bands
+        ? (() => { const a = bandExpressionRef(bands[0], bandLabels), b = bandExpressionRef(bands[1], bandLabels); return `(${a} - ${b}) / (${a} + ${b})`; })()
+        : '',
     };
   });
 }
