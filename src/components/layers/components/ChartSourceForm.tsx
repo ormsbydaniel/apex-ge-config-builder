@@ -1054,7 +1054,7 @@ export function ChartSourceForm({
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
                               {vectorSources.map((src, i) => (
-                                <SelectItem key={i} value={`band_${i + 1}`}>
+                                <SelectItem key={i} value={String(i)}>
                                   {src.url?.split('/').pop()?.split('?')[0] || `Dataset ${i + 1}`}
                                 </SelectItem>
                               ))}
@@ -1209,7 +1209,7 @@ export function ChartSourceForm({
                             ? src.url.split('/').pop()?.split('?')[0] || `Source ${i + 1}`
                             : `Source ${i + 1}`;
                           return (
-                            <SelectItem key={i} value={`band_${i + 1}`}>
+                            <SelectItem key={i} value={String(i)}>
                               {label}
                             </SelectItem>
                           );
