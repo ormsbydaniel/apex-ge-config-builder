@@ -13,13 +13,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 interface PieStyleEditorProps {
   config: ChartConfig;
   onChange: (config: ChartConfig) => void;
+  section: 'colors' | 'options';
   hasCategoryColors: boolean;
   fields?: string[];
   categories?: Category[];
 }
 
 /** Styling for Field Values pie charts; values live on traces[0], which the Explorer passes to Plotly. */
-export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [], categories }: PieStyleEditorProps) {
+export function PieStyleEditor({ config, onChange, section, hasCategoryColors, fields = [], categories }: PieStyleEditorProps) {
   const trace: any = config.traces?.[0] || { y: 'value' };
   const line = trace.marker?.line || {};
 
@@ -54,7 +55,7 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [
 
   return (
     <section className="space-y-3 rounded-md border p-3">
-      {fields.length > 0 ? (
+      {section === 'colors' && (fields.length > 0 ? (
         <div>
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs text-muted-foreground">{note} — click a slice to change it.</p>
@@ -99,9 +100,10 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [
         </div>
       ) : (
         <p className="text-xs text-muted-foreground">{note}.</p>
-      )}
+      ))}
 
-      <h4 className="text-sm font-medium pt-1">Chart options</h4>
+      {section === 'options' && <>
+      <h4 className="text-sm font-medium">Chart options</h4>
       <div className="space-y-2">
         <div className={row}>
           <Label className={lbl}>Donut hole</Label>
@@ -159,6 +161,7 @@ export function PieStyleEditor({ config, onChange, hasCategoryColors, fields = [
             onChange={e => updateLine({ width: e.target.value === '' ? undefined : Number(e.target.value) })} />
         </div>
       </div>
+      </>}
     </section>
   );
 }

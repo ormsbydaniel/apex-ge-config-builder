@@ -1000,7 +1000,7 @@ export function ChartSourceForm({
                 {showExpressions && <TabsTrigger value="expressions">Expressions</TabsTrigger>}
                 {showErrorBarsTab && <TabsTrigger value="errorbars">Error bars</TabsTrigger>}
                 <TabsTrigger value="styling">Styling</TabsTrigger>
-                <TabsTrigger value="axes">Axes</TabsTrigger>
+                <TabsTrigger value="axes">{displayType === 'pie' ? 'Options' : 'Axes'}</TabsTrigger>
                 <TabsTrigger value="legend">Legend</TabsTrigger>
                 <TabsTrigger value="advanced">Advanced</TabsTrigger>
               </TabsList>
@@ -1401,6 +1401,7 @@ export function ChartSourceForm({
                         <PieStyleEditor
                           config={chartConfig}
                           onChange={setChartConfig}
+                          section="colors"
                           hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
                           fields={inlineFields}
                           categories={categories}
@@ -1483,15 +1484,6 @@ export function ChartSourceForm({
                     ) : (
                       <>
                         <ChartTypeSelector config={chartConfig} onChange={setChartConfig} />
-                        {isFieldValuesMode && displayType === 'pie' && (
-                          <PieStyleEditor
-                            config={chartConfig}
-                            onChange={setChartConfig}
-                            hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
-                          fields={inlineFields}
-                          categories={categories}
-                          />
-                        )}
                         {displayType === 'bar' && (
                           <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
                         )}
@@ -1579,9 +1571,12 @@ export function ChartSourceForm({
                         Set up the data in Data Sources first.
                       </p>
                     ) : displayType === 'pie' ? (
-                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
-                        Pie charts have no axes. Use Data Sources for slices, or Legend to position the key.
-                      </p>
+                      <PieStyleEditor
+                        config={chartConfig}
+                        onChange={setChartConfig}
+                        section="options"
+                        hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                      />
                     ) : (
                       <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
                     )}
