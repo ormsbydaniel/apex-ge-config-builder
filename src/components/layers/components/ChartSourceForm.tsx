@@ -23,6 +23,8 @@ import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
 import { CsvColumnPicker } from '@/components/charts/CsvColumnPicker';
 import { TraceEditor } from '@/components/charts/TraceEditor';
 import { TraceStyleSelector } from '@/components/charts/TraceStyleSelector';
+import { ErrorBarsEditor } from '@/components/charts/ErrorBarsEditor';
+import { ErrorBarStyleEditor } from '@/components/charts/ErrorBarStyleEditor';
 import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
 import { TimeSeriesBandList } from '@/components/charts/TimeSeriesBandList';
 import { assignBandRefs, normaliseBandRef } from '@/utils/charts/timeSeriesTraces';
@@ -98,6 +100,8 @@ export function ChartSourceForm({
   );
   // Page 1 = data source cards, page 2 = editor. Editing an existing chart opens on page 2.
   const [page, setPage] = useState<1 | 2>(editingChart ? 2 : 1);
+  /** Trace index whose error bars are being styled (null = styling the series itself). */
+  const [errorBarStyleIndex, setErrorBarStyleIndex] = useState<number | null>(null);
   const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
   // Time-series band is a 1-based reference saved as `y` on each band trace (CHARTS.md);
   // a deprecated source `bandIndex` (0-based) or source `band` is converted on load.
@@ -838,6 +842,7 @@ export function ChartSourceForm({
   const isTimeSeriesMode = sourceType === 'pixelTimeSeries';
   const isTimeSeriesReady = isTimeSeriesMode && canUseTimeSeries;
   const showExpressions = !isFieldValuesMode && displayType !== 'pie' && displayType !== 'histogram';
+  const showErrorBarsTab = showExpressions && sourceType !== 'pixelValues' && !isTimeSeriesMode;
   const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1)) : [];
   const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
@@ -845,6 +850,9 @@ export function ChartSourceForm({
     ? selectedTraceIndex
     : (chartConfig.traces?.length ? 0 : null);
   const selectedTrace = stylingTraceIndex !== null ? chartConfig.traces?.[stylingTraceIndex] : undefined;
+  const errorBarStyleTrace = errorBarStyleIndex !== null && chartConfig.traces?.[errorBarStyleIndex]?.error_y
+    ? chartConfig.traces[errorBarStyleIndex]
+    : undefined;
 
   if (page === 1) {
     return (
@@ -951,6 +959,7 @@ export function ChartSourceForm({
                 <TabsTrigger value="title">Chart Title</TabsTrigger>
                 <TabsTrigger value="data">Data Sources</TabsTrigger>
                 {showExpressions && <TabsTrigger value="expressions">Expressions</TabsTrigger>}
+                {showErrorBarsTab && <TabsTrigger value="errorbars">Error bars</TabsTrigger>}
                 <TabsTrigger value="styling">Styling</TabsTrigger>
                 <TabsTrigger value="axes">Axes</TabsTrigger>
                 <TabsTrigger value="legend">Legend</TabsTrigger>
@@ -1384,6 +1393,12 @@ export function ChartSourceForm({
                     </TabsContent>
                   )}
 
+                  {showErrorBarsTab && (
+                    <TabsContent value="errorbars" className="mt-0 space-y-4">
+                      <ErrorBarsEditor config={chartConfig} columns={numericColumns} onConfigChange={setChartConfig} />
+                    </TabsContent>
+                  )}
+
                   <TabsContent value="styling" className="mt-0 space-y-4">
                     {!showConfig ? (
                       <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
@@ -1481,8 +1496,28 @@ export function ChartSourceForm({
                               <div className="space-y-1">
                                 <Label className="text-sm font-medium">Traces</Label>
                               </div>
-                              <TraceStyleSelector traces={chartConfig.traces || []} selectedIndex={stylingTraceIndex} onSelect={setSelectedTraceIndex} />
-                              {selectedTrace && stylingTraceIndex !== null && (
+                              <TraceStyleSelector
+                                traces={chartConfig.traces || []}
+                                selectedIndex={stylingTraceIndex}
+                                onSelect={(i) => { setErrorBarStyleIndex(null); setSelectedTraceIndex(i); }}
+                                showErrorBars
+                                selectedErrorBarIndex={errorBarStyleTrace ? errorBarStyleIndex : null}
+                                onSelectErrorBars={setErrorBarStyleIndex}
+                              />
+                              {errorBarStyleTrace && errorBarStyleIndex !== null && (
+                                <>
+                                  <p className="text-sm font-medium border-t pt-2">Error bars for <span className="font-mono text-xs">{String(errorBarStyleTrace.name || errorBarStyleTrace.y || `Trace ${errorBarStyleIndex + 1}`)}</span></p>
+                                  <ErrorBarStyleEditor
+                                    trace={errorBarStyleTrace}
+                                    onUpdate={(t) => {
+                                      const newTraces = [...(chartConfig.traces || [])];
+                                      newTraces[errorBarStyleIndex] = t;
+                                      setChartConfig({ ...chartConfig, traces: newTraces });
+                                    }}
+                                  />
+                                </>
+                              )}
+                              {!errorBarStyleTrace && selectedTrace && stylingTraceIndex !== null && (
                                 <div className="flex items-center justify-between gap-2 border-t pt-2">
                                   <p className="text-sm font-medium">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${stylingTraceIndex + 1}`)}</span></p>
                                   <Button
@@ -1501,14 +1536,13 @@ export function ChartSourceForm({
                                   </Button>
                                 </div>
                               )}
-                              {selectedTrace && stylingTraceIndex !== null && (
+                              {!errorBarStyleTrace && selectedTrace && stylingTraceIndex !== null && (
                         <TraceEditor
                           hideLegendToggle
                           hideRemoveButton
                           trace={selectedTrace}
                           traceIndex={stylingTraceIndex}
                           columns={availableColumns}
-                          errorColumns={numericColumns}
                           hideYColumn={typeof selectedTrace.expression === 'string'}
                           onUpdate={(updatedTrace) => {
                             const newTraces = [...(chartConfig.traces || [])];

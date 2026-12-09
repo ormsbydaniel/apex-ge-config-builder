@@ -23,11 +23,9 @@ interface TraceEditorProps {
   hideLegendToggle?: boolean;
   /** Hide the whole header row, including the remove button (parent supplies both). */
   hideRemoveButton?: boolean;
-  /** CSV columns offered for error bars; omit to hide the error-bar picker. */
-  errorColumns?: string[];
 }
 
-export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn, hideLegendToggle, hideRemoveButton, errorColumns }: TraceEditorProps) {
+export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn, hideLegendToggle, hideRemoveButton }: TraceEditorProps) {
   const hasLines = trace.mode?.includes('lines') ?? true;
   const hasMarkers = trace.mode?.includes('markers') ?? false;
   const hasFill = trace.fill && trace.fill !== 'none';
@@ -91,29 +89,6 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
-      )}
-
-      {errorColumns && trace.type !== 'histogram' && (
-        <div>
-          <Label className="text-xs">Error bars</Label>
-          <Select
-            value={trace.errorY || '__none__'}
-            onValueChange={(v) => {
-              const { errorY: _omit, ...rest } = trace;
-              onUpdate(v === '__none__' ? rest : { ...rest, errorY: v });
-            }}
-          >
-            <SelectTrigger className="h-8 text-xs" aria-label="Error bars column">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="__none__">None</SelectItem>
-              {errorColumns.filter(col => col !== '').map(col => (
-                <SelectItem key={col} value={col}>{col}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
       )}
 
       {/* Y Column and Legend */}

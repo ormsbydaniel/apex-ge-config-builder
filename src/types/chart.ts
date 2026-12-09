@@ -54,6 +54,21 @@ export interface TraceHistogram {
   [key: string]: unknown;
 }
 
+// Plotly error_y (array/arrayminus are CSV column names in saved config)
+export interface ErrorBarConfig {
+  visible?: boolean;
+  type?: 'data' | 'percent' | 'constant' | 'sqrt';
+  symmetric?: boolean;
+  array?: string | number[];
+  arrayminus?: string | number[];
+  value?: number;
+  valueminus?: number;
+  color?: string;
+  thickness?: number;
+  width?: number;
+  [key: string]: unknown;
+}
+
 // Individual trace configuration
 export interface ChartTrace {
   y?: string;  // Optional due to Zod passthrough behavior
@@ -70,8 +85,8 @@ export interface ChartTrace {
   /** Arithmetic over CSV column names, computed per row instead of reading `y` */
   expression?: string;
   connectgaps?: boolean;
-  /** CSV column holding symmetric ± error values (error bars) */
-  errorY?: string;
+  /** Plotly-style error bars; `array`/`arrayminus` name CSV columns */
+  error_y?: ErrorBarConfig;
   [key: string]: unknown;
 }
 

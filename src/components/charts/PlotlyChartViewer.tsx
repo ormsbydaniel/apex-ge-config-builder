@@ -1,4 +1,5 @@
-import { sortRowsByX, errorYValues } from '@/utils/charts/csvRows';
+import { sortRowsByX } from '@/utils/charts/csvRows';
+import { toPlotlyErrorBar } from '@/utils/charts/errorBars';
 import React, { useMemo } from 'react';
 import PlotImport from 'react-plotly.js';
 
@@ -244,8 +245,8 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
             ? evaluateExpressionColumn(trace.expression, workingData.data as Record<string, unknown>[])
             : trace.y ? workingData.data.map(row => row[trace.y!]) : []
         );
-        if (typeof trace.errorY === 'string' && trace.errorY) {
-          const errorBar = { type: 'data', array: errorYValues(workingData.data as Record<string, unknown>[], trace.errorY), visible: true };
+        const errorBar = toPlotlyErrorBar(trace, workingData.data as Record<string, unknown>[]);
+        if (errorBar) {
           if (series.orientation === 'h') series.error_x = errorBar; else series.error_y = errorBar;
         }
         return series;

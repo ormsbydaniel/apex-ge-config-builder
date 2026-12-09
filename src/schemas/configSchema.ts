@@ -42,6 +42,20 @@ const TraceMarkerSchema = z.object({
   }).passthrough().optional(),
 }).passthrough();
 
+// Plotly-style error bars (array/arrayminus are CSV column names)
+const ErrorBarSchema = z.object({
+  visible: z.boolean().optional(),
+  type: z.enum(['data', 'percent', 'constant', 'sqrt']).optional(),
+  symmetric: z.boolean().optional(),
+  array: z.union([z.string(), z.array(z.number())]).optional(),
+  arrayminus: z.union([z.string(), z.array(z.number())]).optional(),
+  value: z.number().optional(),
+  valueminus: z.number().optional(),
+  color: z.string().optional(),
+  thickness: z.number().nonnegative().optional(),
+  width: z.number().nonnegative().optional(),
+}).passthrough();
+
 // Chart trace schema
 const ChartTraceSchema = z.object({
   y: z.string().optional(),
@@ -55,7 +69,7 @@ const ChartTraceSchema = z.object({
   showlegend: z.boolean().optional(),
   expression: z.string().optional(),
   connectgaps: z.boolean().optional(),
-  errorY: z.string().optional(), // CSV column holding ± error values for this trace
+  error_y: ErrorBarSchema.optional(), // Plotly error bars; array/arrayminus name CSV columns
 }).passthrough();
 
 // Chart font schema
