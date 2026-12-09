@@ -263,6 +263,7 @@ const LayerFormHandler = ({
         cogSources={cogSources}
         timeSeriesCogSources={timeSeriesCogSources}
         vectorSources={vectorSources}
+        categories={currentLayer.meta?.categories}
       />
     );
   }

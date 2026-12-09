@@ -1,3 +1,5 @@
+import { pieTraceProps } from '@/utils/charts/pieStyle';
+import type { Category } from '@/types/category';
 import { sortRowsByX } from '@/utils/charts/csvRows';
 import { toPlotlyErrorBar } from '@/utils/charts/errorBars';
 import React, { useMemo } from 'react';
@@ -37,9 +39,11 @@ interface PlotlyChartViewerProps {
   sampleSeries?: (number[] | null)[];
   /** Band names of the sampled COGs, so band and expression traces resolve names. */
   sampleBandNames?: string[];
+  /** Layer categories; their colours take precedence for inline pie slices, as in the Explorer. */
+  categories?: Category[];
 }
 
-export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries, sampleBandNames }: PlotlyChartViewerProps) {
+export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories }: PlotlyChartViewerProps) {
   const isPixelValues = config.sources?.[0]?.type === 'pixelValues';
   const isPixelTimeSeries = config.sources?.[0]?.type === 'pixelTimeSeries';
   const isInline = config.sources?.[0]?.type === 'inline';
@@ -64,12 +68,8 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
           type: 'pie',
           labels: fields,
           values: placeholderValues,
-          hole: (config.layout as any)?.hole ?? config.pie?.hole ?? 0,
-          textinfo: config.pie?.textinfo || 'percent',
+          ...pieTraceProps(firstTrace as any, fields, categories),
         };
-        if (config.pie?.colors) {
-          trace.marker = { colors: config.pie.colors };
-        }
 
         const pieLayout: any = {
           height: config.layout?.height || height,
@@ -285,7 +285,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
     chartLayout.yaxis = buildAxis(config.layout?.yaxis, yDefault);
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
-  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, isPixelValues, isPixelTimeSeries, isInline]);
+  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, isPixelValues, isPixelTimeSeries, isInline]);
 
   if (!isValid) {
     return (

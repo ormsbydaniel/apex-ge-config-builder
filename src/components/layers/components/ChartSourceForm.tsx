@@ -31,6 +31,9 @@ import { bandExpressionName, bandExpressionRef } from '@/utils/charts/bandPreset
 import { getBandNames } from '@/utils/charts/bandNames';
 import { assignBandRefs, normaliseBandRef, bandDisplayName, bandNumberOf } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
+import { PieStyleEditor } from '@/components/charts/PieStyleEditor';
+import { matchCategoryColors } from '@/utils/charts/pieStyle';
+import type { Category } from '@/types/category';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
 import { ChartSettingsPanel } from '@/components/charts/ChartSettingsPanel';
@@ -77,6 +80,8 @@ interface ChartSourceFormProps {
   cogSources?: DataSourceItem[];
   timeSeriesCogSources?: DataSourceItem[];
   vectorSources?: DataSourceItem[];
+  /** Layer categories, used to colour Field Values pie slices as the Explorer does. */
+  categories?: Category[];
 }
 
 export function ChartSourceForm({
@@ -88,7 +93,8 @@ export function ChartSourceForm({
   onUpdateChart,
   cogSources = [],
   timeSeriesCogSources = [],
-  vectorSources = []
+  vectorSources = [],
+  categories
 }: ChartSourceFormProps) {
   const { toast } = useToast();
   const { dispatch } = useConfig();
@@ -1444,6 +1450,13 @@ export function ChartSourceForm({
                     ) : (
                       <>
                         <ChartTypeSelector config={chartConfig} onChange={setChartConfig} />
+                        {isFieldValuesMode && displayType === 'pie' && (
+                          <PieStyleEditor
+                            config={chartConfig}
+                            onChange={setChartConfig}
+                            hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                          />
+                        )}
                         {displayType === 'bar' && (
                           <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
                         )}
@@ -1588,6 +1601,7 @@ export function ChartSourceForm({
                           sampleXLabels={isTimeSeriesReady ? (tsSample?.dates ?? timeSeriesDates) : undefined}
                           sampleSeries={isTimeSeriesReady ? tsSample?.values : undefined}
                           sampleBandNames={tsBandNames}
+                          categories={categories}
                         />
                         {isTimeSeriesReady && tsSampleProgress && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">
