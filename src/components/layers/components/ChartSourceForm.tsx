@@ -69,6 +69,8 @@ import { HelpCircle } from 'lucide-react';
 import { TimeSeriesSamplingOptions } from '@/components/charts/TimeSeriesSamplingOptions';
 import { samplingDraftFrom, samplingOptionsFromDraft } from '@/utils/charts/timeSeriesSampling';
 import { FieldValuesFieldList } from '@/components/charts/FieldValuesFieldList';
+import { FeatureSampleNavigator } from '@/components/charts/FeatureSampleNavigator';
+import { loadSampleFeatures, featureValues, featureLabel, type FeatureSample } from '@/utils/charts/fieldValuesSample';
 
 interface ChartSourceFormProps {
   services: Service[];
@@ -855,6 +857,28 @@ export function ChartSourceForm({
   const isPixelValuesReady = sourceType === 'pixelValues' && bandLabels.length > 0 && !bandLoading;
   const isFieldValuesMode = sourceType === 'fieldValues';
   const isTimeSeriesMode = sourceType === 'pixelTimeSeries';
+
+  // Field Values preview: real values from sampled features (in memory only, never saved).
+  const [fvDatasetIndex, setFvDatasetIndex] = useState(0);
+  const [fvSample, setFvSample] = useState<FeatureSample | null>(null);
+  const [fvLoading, setFvLoading] = useState(false);
+  const [fvError, setFvError] = useState<string | null>(null);
+  const [fvIndex, setFvIndex] = useState(0);
+  const fvSource = vectorSources[fvDatasetIndex] ?? vectorSources[0];
+  const fvUrl = isFieldValuesMode ? fvSource?.url : undefined;
+  const fvFormat = fvSource?.format;
+  useEffect(() => {
+    if (!fvUrl || !fvFormat) { setFvSample(null); return; }
+    const controller = new AbortController();
+    setFvLoading(true); setFvError(null); setFvIndex(0);
+    loadSampleFeatures(fvUrl, fvFormat, controller.signal)
+      .then(r => { if (!controller.signal.aborted) setFvSample(r); })
+      .catch(e => { if (!controller.signal.aborted) { setFvSample(null); setFvError(e?.message || 'unknown error'); } })
+      .finally(() => { if (!controller.signal.aborted) setFvLoading(false); });
+    return () => controller.abort();
+  }, [fvUrl, fvFormat]);
+  const fvFeature = fvSample?.features[fvIndex];
+  const fvValues = useMemo(() => (fvFeature ? featureValues(fvFeature, inlineFields) : null), [fvFeature, inlineFields]);
   const isTimeSeriesReady = isTimeSeriesMode && canUseTimeSeries;
   const showExpressions = !isFieldValuesMode && displayType !== 'pie' && displayType !== 'histogram';
   const showErrorBarsTab = showExpressions && sourceType !== 'pixelValues' && !isTimeSeriesMode;
@@ -1283,7 +1307,7 @@ export function ChartSourceForm({
                     {showConfig && !isTimeSeriesReady && !isPixelValuesReady && (
                       <div className="space-y-4">
                   {isFieldValuesMode ? (
-                      <FieldValuesFieldList vectorSources={vectorSources} selected={inlineFields} onChange={setInlineFields} />
+                      <FieldValuesFieldList vectorSources={vectorSources} selected={inlineFields} onChange={setInlineFields} onDatasetChange={setFvDatasetIndex} />
                   ) : csvLoading ? (
                     <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                       <span className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
@@ -1380,7 +1404,12 @@ export function ChartSourceForm({
                           hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
                           fields={inlineFields}
                           categories={categories}
+                          inlineValues={isFieldValuesMode ? fvValues?.values : undefined}
                         />
+                        {isFieldValuesMode && fvUrl && (
+                          <FeatureSampleNavigator index={fvIndex} count={fvSample?.features.length ?? 0} truncated={!!fvSample?.truncated}
+                            label={featureLabel(fvFeature, fvIndex)} missing={fvValues?.missing ?? 0} loading={fvLoading} error={fvError} onChange={setFvIndex} />
+                        )}
                       </>
                     ) : isTimeSeriesReady ? (
                     <>

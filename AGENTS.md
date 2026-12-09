@@ -33,3 +33,4 @@
 - The chart editor's last tab, "Advanced", is shown for every chart type and holds engine settings (time-series Sampling options); data-input controls such as CSV "Sort rows by X" stay in Data Sources.
 - Field Values (inline pie) charts pick fields in `FieldValuesFieldList` as a toggle list of detected fields (dataset dropdown when several vector sources), with detection keyed on the source url/format so re-renders never cancel it.
 - Field Values pie colours: trace `marker.colors` (a full per-field array) win over layer `meta.categories` (matched by label/value in `src/utils/charts/pieStyle.ts`), mirroring the updated Explorer; pie styling (hole, textinfo, sort, slice borders) is saved on `traces[0]`.
+- Field Values chart previews sample up to 50 real features via `src/utils/charts/fieldValuesSample.ts` with Previous/Next navigation; samples stay in memory and never reach the saved chart.

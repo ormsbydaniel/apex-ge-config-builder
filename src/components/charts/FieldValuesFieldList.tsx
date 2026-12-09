@@ -17,16 +17,19 @@ interface Props {
   vectorSources: DataSourceItem[];
   selected: string[];
   onChange: (fields: string[]) => void;
+  /** Reports the dataset fields are read from, so the preview samples the same file. */
+  onDatasetChange?: (index: number) => void;
 }
 
 /** Toggle list of detected vector fields for Field Values pie charts, like CSV "Columns to plot". */
-export function FieldValuesFieldList({ vectorSources, selected, onChange }: Props) {
+export function FieldValuesFieldList({ vectorSources, selected, onChange, onDatasetChange }: Props) {
   const [datasetIndex, setDatasetIndex] = useState(0);
   const [detected, setDetected] = useState<DetectedField[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [custom, setCustom] = useState('');
 
+  useEffect(() => { onDatasetChange?.(datasetIndex); }, [datasetIndex, onDatasetChange]);
   const source = vectorSources[datasetIndex] ?? vectorSources[0];
   const url = source?.url;
   const format = source?.format;

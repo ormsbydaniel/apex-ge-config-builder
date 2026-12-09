@@ -41,9 +41,11 @@ interface PlotlyChartViewerProps {
   sampleBandNames?: string[];
   /** Layer categories; their colours take precedence for inline pie slices, as in the Explorer. */
   categories?: Category[];
+  /** Real values for inline (Field Values) fields, sampled from one feature; in memory only. */
+  inlineValues?: number[];
 }
 
-export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories }: PlotlyChartViewerProps) {
+export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, inlineValues }: PlotlyChartViewerProps) {
   const isPixelValues = config.sources?.[0]?.type === 'pixelValues';
   const isPixelTimeSeries = config.sources?.[0]?.type === 'pixelTimeSeries';
   const isInline = config.sources?.[0]?.type === 'inline';
@@ -61,7 +63,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       const isPie = firstTrace?.type === 'pie' || config.chartType === 'pie';
 
       // Placeholder values — equal weighting until real GeoJSON wiring lands
-      const placeholderValues = fields.map(() => 1);
+      const placeholderValues = inlineValues && inlineValues.length === fields.length ? inlineValues : fields.map(() => 1);
 
       if (isPie) {
         const trace: any = {
@@ -285,7 +287,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
     chartLayout.yaxis = buildAxis(config.layout?.yaxis, yDefault);
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
-  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, isPixelValues, isPixelTimeSeries, isInline]);
+  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, inlineValues, isPixelValues, isPixelTimeSeries, isInline]);
 
   if (!isValid) {
     return (
