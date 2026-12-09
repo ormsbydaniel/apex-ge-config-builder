@@ -9,11 +9,13 @@ import { addBandTrace, normaliseBandRef } from '@/utils/charts/timeSeriesTraces'
 interface Props {
   config: ChartConfig;
   bandCount: number;
+  /** Band names from the data entries; offered alongside band numbers. */
+  bandNames?: string[];
   onConfigChange: (c: ChartConfig) => void;
 }
 
 /** One row per band series on a pixel time-series chart; formulas are added in Expressions. */
-export function TimeSeriesBandList({ config, bandCount, onConfigChange }: Props) {
+export function TimeSeriesBandList({ config, bandCount, bandNames = [], onConfigChange }: Props) {
   const traces = config.traces || [];
   const count = Math.max(bandCount, 1);
   const bandRows = traces.map((t, i) => ({ t, i })).filter(r => typeof r.t.expression !== 'string');
@@ -29,6 +31,7 @@ export function TimeSeriesBandList({ config, bandCount, onConfigChange }: Props)
       {bandRows.map(({ t, i }) => {
         const value = normaliseBandRef(t.y);
         const options = Array.from({ length: count }, (_, k) => `band_${k + 1}`);
+        for (const n of bandNames) if (n && !options.includes(n)) options.push(n);
         if (!options.includes(value)) options.push(value);
         return (
           <div key={i} className="flex items-center gap-2">

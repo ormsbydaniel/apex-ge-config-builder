@@ -251,6 +251,8 @@ export const DataSourceItemSchema = z.object({
   assetFormats: z.record(z.string(), z.enum(['cog', 'geojson', 'flatgeobuf', 'csv', 'xyz'])).optional(),
   // Band labels extracted from STAC eo:bands metadata (drives RGB composite recipes)
   bandLabels: z.array(z.string()).optional(),
+  // User-set band names in band order; take precedence over bandLabels (CHARTS.md)
+  bandNames: z.array(z.string()).optional(),
   computedComposite: z.object({
     recipe: z.literal('barren-soil'),
     bands: z.tuple([z.number().int().positive(), z.number().int().positive(), z.number().int().positive(), z.number().int().positive()]),

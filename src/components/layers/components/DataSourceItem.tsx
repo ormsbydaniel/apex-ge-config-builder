@@ -3,9 +3,11 @@ import React, { useState, useEffect } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
-import { Copy, Trash2, Clock, Info, Edit, Layers } from 'lucide-react';
+import { Copy, Trash2, Clock, Info, Edit, Layers, Tags } from 'lucide-react';
 import { DataSourceItem as DataSourceItemType, TimeframeType, Service, DataSourceMeta, DataSourceLayout } from '@/types/config';
 import { BandSelectorDialog } from './BandSelectorDialog';
+import { BandNamesDialog } from './BandNamesDialog';
+import { getBandNames } from '@/utils/charts/bandNames';
 import { extractDisplayName, extractStacDisplayName, truncateDisplayName } from '@/utils/urlDisplay';
 import { useToast } from '@/hooks/use-toast';
 import { formatTimestampForTimeframe } from '@/utils/dateUtils';
@@ -31,6 +33,7 @@ interface DataSourceItemProps {
   onUpdateMeta?: (updates: Partial<DataSourceMeta>) => void;
   onUpdateLayout?: (updates: Partial<DataSourceLayout>) => void;
   onUpdateBands?: (bands: number[], applyToAll: boolean) => void;
+  onUpdateBandNames?: (names: string[] | undefined, applyToAll: boolean) => void;
   cogCount?: number;
 }
 
@@ -50,11 +53,13 @@ const DataSourceItem = ({
   onUpdateMeta,
   onUpdateLayout,
   onUpdateBands,
+  onUpdateBandNames,
   cogCount = 0
 }: DataSourceItemProps) => {
   const { toast } = useToast();
   const [showMetadataDialog, setShowMetadataDialog] = useState(false);
   const [showBandSelector, setShowBandSelector] = useState(false);
+  const [showBandNames, setShowBandNames] = useState(false);
   const [showFlatGeobufDialog, setShowFlatGeobufDialog] = useState(false);
   const [showWmsWmtsDialog, setShowWmsWmtsDialog] = useState(false);
   const [showStacDialog, setShowStacDialog] = useState(false);
@@ -217,6 +222,21 @@ const DataSourceItem = ({
           >
             <Layers className="h-3 w-3" />
             Bands: undefined
+          </Badge>
+        )}
+
+        {/* Band names badge for COG files */}
+        {isCog && !cogBandLoading && cogBandCount !== null && onUpdateBandNames && (
+          <Badge
+            variant="outline"
+            className="text-xs cursor-pointer hover:bg-secondary/80 gap-1"
+            onClick={() => setShowBandNames(true)}
+            title="Edit band names used in chart expressions"
+          >
+            <Tags className="h-3 w-3" />
+            {Array.isArray(dataSource.bandNames) && dataSource.bandNames.length > 0
+              ? `Names: ${dataSource.bandNames.slice(0, 4).join(', ')}${dataSource.bandNames.length > 4 ? '…' : ''}`
+              : 'Band names'}
           </Badge>
         )}
 
@@ -414,6 +434,16 @@ const DataSourceItem = ({
       )}
       {dataSource.format?.toLowerCase() === 'stac' && dataSource.url && (
         <StacMetadataDialog dataSource={dataSource} open={showStacDialog} onOpenChange={setShowStacDialog} />
+      )}
+      {isCog && cogBandCount !== null && (
+        <BandNamesDialog
+          open={showBandNames}
+          onOpenChange={setShowBandNames}
+          bandCount={cogBandCount}
+          initialNames={getBandNames(dataSource)}
+          cogCount={cogCount}
+          onSave={(names, applyToAll) => onUpdateBandNames?.(names, applyToAll)}
+        />
       )}
       {/* Band Selector Dialog */}
       {isCog && cogBandCount !== null && cogBandCount > 1 && (

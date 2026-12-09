@@ -44,7 +44,7 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 
 ## Phase 5 — Band names on COG data entries
 
-9. Edit `bandNames` per COG data item, prefilled from detected metadata, and offered as band chips and in index presets.
+9. [done] Edit `bandNames` per COG data item, prefilled from detected metadata, and offered as band chips and in index presets.
 
 ## Phase 6 — Workflow result charts (separate plan later)
 

@@ -28,6 +28,8 @@ export interface DataSourceItem {
   assetFormats?: Record<string, 'cog' | 'geojson' | 'flatgeobuf' | 'csv' | 'xyz'>;
   // Band labels extracted from STAC eo:bands metadata (drives RGB composite recipes)
   bandLabels?: string[];
+  // User-set band names in band order; take precedence over bandLabels (CHARTS.md)
+  bandNames?: string[];
   // Temporal support
   timestamps?: number[]; // Array of Unix timestamps
   useTimeParameter?: boolean; // Use TIME parameter from WMS/WMTS service

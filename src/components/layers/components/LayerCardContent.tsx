@@ -162,6 +162,21 @@ const LayerCardContent = ({
     });
   };
 
+  const handleUpdateDataBandNames = (dataIndex: number, names: string[] | undefined, applyToAll: boolean) => {
+    if (sourceIndex === -1 || !isDataSourceItemArray(source.data)) return;
+    const updatedData = source.data.map((item: DataSourceItem, idx: number) => {
+      const isCog = item.format?.toLowerCase() === 'cog';
+      if (idx !== dataIndex && !(applyToAll && isCog)) return item;
+      const { bandNames: _old, ...rest } = item;
+      return names ? { ...rest, bandNames: names } : rest;
+    });
+    dispatch({ type: 'UPDATE_SOURCE', payload: { index: sourceIndex, source: { ...source, data: updatedData } } });
+    toast({
+      title: "Band names updated",
+      description: applyToAll ? "Band names applied to all COG sources in this layer" : "Band names updated for this data source",
+    });
+  };
+
   const handleUpdateDataBands = (dataIndex: number, bands: number[], applyToAll: boolean) => {
     if (sourceIndex === -1 || !isDataSourceItemArray(source.data)) return;
 
@@ -263,6 +278,7 @@ const LayerCardContent = ({
           onUpdateMeta={handleUpdateMeta}
           onUpdateLayout={handleUpdateLayout}
           onUpdateDataBands={handleUpdateDataBands}
+          onUpdateDataBandNames={handleUpdateDataBandNames}
           onAddDataSource={() => onAddDataSource?.()}
           onAddStatisticsSource={onAddStatisticsSource}
           onAddConstraintSource={onAddConstraintSource}

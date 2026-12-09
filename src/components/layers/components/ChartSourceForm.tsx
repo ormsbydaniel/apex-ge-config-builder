@@ -27,6 +27,7 @@ import { ErrorBarsEditor } from '@/components/charts/ErrorBarsEditor';
 import { ErrorBarStyleEditor } from '@/components/charts/ErrorBarStyleEditor';
 import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
 import { TimeSeriesBandList } from '@/components/charts/TimeSeriesBandList';
+import { getBandNames } from '@/utils/charts/bandNames';
 import { assignBandRefs, normaliseBandRef } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
@@ -251,9 +252,11 @@ export function ChartSourceForm({
         setBandCount(count);
 
         // Only auto-populate if labels are empty or count changed
+        // Prefer the data entry's band names; otherwise number the bands from 1
+        const names = getBandNames(source);
         setBandLabels(prev => {
           if (prev.length === count) return prev;
-          return Array.from({ length: count }, (_, i) => String(i + 1));
+          return Array.from({ length: count }, (_, i) => names[i] || String(i + 1));
         });
       })
       .catch(() => {
@@ -310,9 +313,10 @@ export function ChartSourceForm({
   // ---- Pixel Time Series -------------------------------------------------
   // A layer qualifies when it has more than one COG dataset carrying timestamps.
   const timeSeriesKey = timeSeriesCogSources
-    .map(s => `${s.url || ''}:${(s.timestamps || []).join(',')}`)
+    .map(s => `${s.url || ''}:${(s.timestamps || []).join(',')}:${getBandNames(s).join(',')}`)
     .join('|');
   const stableTimeSeriesSources = useMemo(() => timeSeriesCogSources, [timeSeriesKey]);
+  const tsBandNames = useMemo(() => getBandNames(stableTimeSeriesSources[0]), [stableTimeSeriesSources]);
 
   const timeSeriesDates = useMemo(() => {
     const stamps = stableTimeSeriesSources
@@ -647,7 +651,7 @@ export function ChartSourceForm({
       }
 
       // Band traces save `y` as a band reference; expression traces save only `expression`.
-      const aliases = bandAliases(Math.max(tsBandCount, 1));
+      const aliases = bandAliases(Math.max(tsBandCount, 1), tsBandNames);
       let invalidExpression: string | null = null;
       const tsTraces = (chartConfig.traces || []).map(t => {
         if (typeof t.expression !== 'string') return { ...t, y: normaliseBandRef(t.y, timeSeriesBand) };
@@ -847,7 +851,7 @@ export function ChartSourceForm({
   const isTimeSeriesReady = isTimeSeriesMode && canUseTimeSeries;
   const showExpressions = !isFieldValuesMode && displayType !== 'pie' && displayType !== 'histogram';
   const showErrorBarsTab = showExpressions && sourceType !== 'pixelValues' && !isTimeSeriesMode;
-  const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1)) : [];
+  const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1), tsBandNames) : [];
   const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const stylingTraceIndex = selectedTraceIndex !== null && chartConfig.traces?.[selectedTraceIndex]
@@ -1173,7 +1177,7 @@ export function ChartSourceForm({
                           </span>
                         )}
                       </div>
-                      <TimeSeriesBandList config={chartConfig} bandCount={tsBandCount} onConfigChange={setChartConfig} />
+                      <TimeSeriesBandList config={chartConfig} bandCount={tsBandCount} bandNames={tsBandNames} onConfigChange={setChartConfig} />
                     </div>
 
                     <TimeSeriesSamplingOptions value={tsSampling} onChange={setTsSampling} />
@@ -1389,7 +1393,7 @@ export function ChartSourceForm({
                           chips={tsAliases.filter(a => a.alias.startsWith('band_')).map(a => a.alias)}
                           chipLabel="Click a band to insert it ([4] also works)"
                           placeholder="([band_3] + [band_4]) / ([band_4] - [band_3])"
-                          presets={timeSeriesIndexPresets(Math.max(tsBandCount, 1))}
+                          presets={timeSeriesIndexPresets(Math.max(tsBandCount, 1), tsBandNames)}
                           intro={<>Combines bands at each date with <span className="font-mono">+ − × ÷</span> and brackets. The Explorer samples every referenced band from each dated dataset.</>}
                           onConfigChange={setChartConfig}
                         />
@@ -1622,6 +1626,7 @@ export function ChartSourceForm({
                           sampleData={samplePixelValues || undefined}
                           sampleXLabels={isTimeSeriesReady ? (tsSample?.dates ?? timeSeriesDates) : undefined}
                           sampleSeries={isTimeSeriesReady ? tsSample?.values : undefined}
+                          sampleBandNames={tsBandNames}
                         />
                         {isTimeSeriesReady && tsSampleProgress && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">

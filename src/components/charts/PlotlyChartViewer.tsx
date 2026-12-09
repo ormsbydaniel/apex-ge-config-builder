@@ -35,9 +35,11 @@ interface PlotlyChartViewerProps {
   sampleXLabels?: string[];
   /** Optional per-date band values for pixelTimeSeries preview (aligned with sampleXLabels) */
   sampleSeries?: (number[] | null)[];
+  /** Band names of the sampled COGs, so band and expression traces resolve names. */
+  sampleBandNames?: string[];
 }
 
-export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries }: PlotlyChartViewerProps) {
+export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries, sampleBandNames }: PlotlyChartViewerProps) {
   const isPixelValues = config.sources?.[0]?.type === 'pixelValues';
   const isPixelTimeSeries = config.sources?.[0]?.type === 'pixelTimeSeries';
   const isInline = config.sources?.[0]?.type === 'inline';
@@ -97,7 +99,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
 
       const hasSamples = !!sampleSeries && sampleSeries.length === xLabels.length;
       const plotTraces = (config.traces || []).map((trace, index) =>
-        buildSeriesTrace(trace, index, xLabels, hasSamples ? timeSeriesTraceValues(trace, sampleSeries!) : yValues)
+        buildSeriesTrace(trace, index, xLabels, hasSamples ? timeSeriesTraceValues(trace, sampleSeries!, sampleBandNames) : yValues)
       );
 
       const chartLayout: any = {
@@ -283,7 +285,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
     chartLayout.yaxis = buildAxis(config.layout?.yaxis, yDefault);
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
-  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, isPixelValues, isPixelTimeSeries, isInline]);
+  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, isPixelValues, isPixelTimeSeries, isInline]);
 
   if (!isValid) {
     return (
