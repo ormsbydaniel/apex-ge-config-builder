@@ -61,6 +61,8 @@ import { rankLookupFields, type LookupFieldCandidate } from '@/utils/charts/look
 import { BandLabelEditorDialog } from './BandLabelEditorDialog';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { HelpCircle } from 'lucide-react';
+import { TimeSeriesSamplingOptions } from '@/components/charts/TimeSeriesSamplingOptions';
+import { samplingDraftFrom, samplingOptionsFromDraft } from '@/utils/charts/timeSeriesSampling';
 import { FieldSelectorDialog } from '@/components/charts/FieldSelectorDialog';
 
 interface ChartSourceFormProps {
@@ -148,6 +150,7 @@ export function ChartSourceForm({
   const [chartTitle, setChartTitle] = useState(editingChart?.title || '');
   const [chartSubtitle, setChartSubtitle] = useState(editingChart?.subtitle || '');
   const [chartLabel, setChartLabel] = useState(editingChart?.sources?.[0]?.label || '');
+  const [tsSampling, setTsSampling] = useState(() => samplingDraftFrom(editingChart?.sources?.[0]?.type === 'pixelTimeSeries' ? editingChart.sources[0] : undefined));
   const [sortRowsByXColumn, setSortRowsByXColumn] = useState(editingChart?.sources?.[0]?.sortRows === 'x');
   
   // Modal state for service selection
@@ -659,7 +662,8 @@ export function ChartSourceForm({
       }
       const chartSource: ChartSource = {
         type: 'pixelTimeSeries',
-        ...(chartLabel.trim() && { label: chartLabel.trim() })
+        ...(chartLabel.trim() && { label: chartLabel.trim() }),
+        ...samplingOptionsFromDraft(tsSampling)
       };
 
       const finalConfig: ChartConfig = {
@@ -1171,6 +1175,8 @@ export function ChartSourceForm({
                       </div>
                       <TimeSeriesBandList config={chartConfig} bandCount={tsBandCount} onConfigChange={setChartConfig} />
                     </div>
+
+                    <TimeSeriesSamplingOptions value={tsSampling} onChange={setTsSampling} />
 
                     <div className="p-3 rounded-md border bg-muted/30 text-sm">
                       <p className="font-medium">

@@ -40,7 +40,7 @@ Goal: charts saved by the Config Builder match the revised Explorer contract, wi
 
 ## Phase 4 — Time-series sampling options
 
-8. Collapsed "Advanced sampling" section: No-data value, Fallback CRS (Coordinate Reference System), Max samples, Max unindexed reads, Max bytes per sample (4 MB shown as placeholder). Empty fields aren't saved.
+8. [done] Collapsed "Advanced sampling" section: No-data value, Fallback CRS (Coordinate Reference System), Max samples, Max unindexed reads, Max bytes per sample (4 MB shown as placeholder). Empty fields aren't saved.
 
 ## Phase 5 — Band names on COG data entries
 

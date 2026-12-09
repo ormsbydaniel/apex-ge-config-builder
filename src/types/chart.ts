@@ -14,6 +14,12 @@ export interface ChartSource {
   label?: string;
   /** CSV/vector: sort rows by the X column before plotting */
   sortRows?: 'x';
+  /** pixelTimeSeries sampling options; omitted when empty */
+  nodata?: number;
+  projection?: string;
+  maxSamples?: number;
+  maxUnknownReads?: number;
+  maxSampleBytes?: number;
   [key: string]: unknown;
 }
 
