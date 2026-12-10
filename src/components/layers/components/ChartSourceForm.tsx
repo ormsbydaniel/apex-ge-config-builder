@@ -547,8 +547,8 @@ export function ChartSourceForm({
 
   // Chart type helpers
   const getDisplayType = () => {
-    if (chartConfig.pie) return 'pie';
     const firstTrace = chartConfig.traces?.[0];
+    if (chartConfig.pie || chartConfig.chartType === 'pie' || firstTrace?.type === 'pie') return 'pie';
     if (!firstTrace) return 'line';
     if (firstTrace.type === 'histogram') return 'histogram';
     if (firstTrace.type === 'bar') return 'bar';
