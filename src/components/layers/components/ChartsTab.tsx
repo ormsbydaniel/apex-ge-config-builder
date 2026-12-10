@@ -1,7 +1,7 @@
 import { DataSource, Service } from '@/types/config';
 import { ChartConfig } from '@/types/chart';
 import { Button } from '@/components/ui/button';
-import { Plus, Trash2, BarChart3, Edit } from 'lucide-react';
+import { Plus, Trash2, BarChart3, Edit, Copy } from 'lucide-react';
 
 interface ChartsTabProps {
   source: DataSource;
@@ -9,6 +9,7 @@ interface ChartsTabProps {
   layerIndex: number;
   onAdd: (layerIndex: number) => void;
   onRemove: (layerIndex: number, chartIndex: number) => void;
+  onDuplicate?: (layerIndex: number, chartIndex: number) => void;
   onUpdate?: (layerIndex: number, chartIndex: number, chart: ChartConfig) => void;
   onStartChartForm?: (layerIndex: number) => void;
   onEditChartSource?: (layerIndex: number, chartIndex: number) => void;
@@ -20,6 +21,7 @@ export function ChartsTab({
   layerIndex,
   onAdd,
   onRemove,
+  onDuplicate,
   onUpdate,
   onStartChartForm,
   onEditChartSource
@@ -72,6 +74,18 @@ export function ChartsTab({
                   <Edit className="h-4 w-4 mr-1" />
                   Edit
                 </Button>
+                {onDuplicate && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onDuplicate(layerIndex, index)}
+                    className="text-blue-600 hover:text-blue-700 hover:bg-blue-50"
+                    title="Duplicate chart"
+                    aria-label={`Duplicate ${chart.title || `Chart ${index + 1}`}`}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                )}
                 <Button
                   variant="ghost"
                   size="sm"

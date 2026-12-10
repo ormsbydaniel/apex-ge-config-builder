@@ -135,6 +135,7 @@ export const useLayersTabComposition = (props: LayersTabCompositionProps) => {
     // Chart handlers
     addChart: layerOperations.addChart,
     removeChart: layerOperations.removeChart,
+    duplicateChart: layerOperations.duplicateChart,
     updateChart: layerOperations.updateChart,
 
     // Chart form handlers with completion

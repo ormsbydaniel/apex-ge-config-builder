@@ -32,6 +32,7 @@ interface LayerCardTabsProps {
   // Chart operations
   onAddChart: (layerIndex: number) => void;
   onRemoveChart: (layerIndex: number, chartIndex: number) => void;
+  onDuplicateChart?: (layerIndex: number, chartIndex: number) => void;
   onEditChart: (layerIndex: number, chartIndex: number) => void;
   onStartChartForm?: (layerIndex: number) => void;
   onEditChartSource?: (layerIndex: number, chartIndex: number) => void;
@@ -63,6 +64,7 @@ export function LayerCardTabs({
   onMoveConstraintToBottom,
   onAddChart,
   onRemoveChart,
+  onDuplicateChart,
   onEditChart,
   onStartChartForm,
   onEditChartSource,
@@ -141,6 +143,7 @@ export function LayerCardTabs({
             layerIndex={layerIndex}
             onAdd={onAddChart}
             onRemove={onRemoveChart}
+            onDuplicate={onDuplicateChart}
             onUpdate={onEditChart as any}
             onStartChartForm={onStartChartForm}
             onEditChartSource={onEditChart}

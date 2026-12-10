@@ -90,6 +90,7 @@ const LayersTabContainer = (props: LayersTabContainerProps) => {
     // Chart actions
     onAddChart: layersLogic.addChart,
     onRemoveChart: layersLogic.removeChart,
+    onDuplicateChart: layersLogic.duplicateChart,
     onUpdateChart: layersLogic.updateChart,
     onStartChartForm: layersLogic.handleStartChartFormWithExpansion,
     onEditChartSource: layersLogic.handleEditChartSource,

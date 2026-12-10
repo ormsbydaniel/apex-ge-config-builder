@@ -33,6 +33,7 @@ interface LayerCardContentProps {
   // Chart operations
   onAddChart?: () => void;
   onRemoveChart?: (chartIndex: number) => void;
+  onDuplicateChart?: (chartIndex: number) => void;
   onEditChart?: (chartIndex: number) => void;
 }
 
@@ -53,6 +54,7 @@ const LayerCardContent = ({
   onMoveConstraintToBottom,
   onAddChart,
   onRemoveChart,
+  onDuplicateChart,
   onEditChart
 }: LayerCardContentProps) => {
   const { config, dispatch } = useConfig();
@@ -296,6 +298,7 @@ const LayerCardContent = ({
           onReorderStatisticsSource={() => {}}
           onAddChart={() => onAddChart?.()}
           onRemoveChart={(_, chartIndex) => onRemoveChart?.(chartIndex)}
+          onDuplicateChart={onDuplicateChart ? (_, chartIndex) => onDuplicateChart(chartIndex) : undefined}
           onEditChart={(_, chartIndex) => onEditChart?.(chartIndex)}
           />
           </div>
