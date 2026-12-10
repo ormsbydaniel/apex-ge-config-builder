@@ -3,7 +3,8 @@ import { ChartConfig, ChartTrace } from '@/types/chart';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { getNextColor } from '@/utils/colorPalettes';
+import { Button } from '@/components/ui/button';
+import { addCsvColumnTrace } from '@/utils/charts/csvColumnTraces';
 
 interface CsvColumnPickerProps {
   config: ChartConfig;
@@ -33,21 +34,25 @@ export function CsvColumnPicker({ config, columns, numericColumns = [], onConfig
 
   const toggle = (column: string, on: boolean) => {
     if (on) {
-      const template = traces[0];
-      const trace: ChartTrace = removedRef.current[column] ?? {
-        y: column,
-        name: column,
-        type: template?.type ?? 'scatter',
-        mode: template?.mode ?? 'lines',
-        ...(template?.fill ? { fill: template.fill } : {}),
-        line: { color: getNextColor(traces), width: 2 },
-        showlegend: true,
-      };
-      onConfigChange({ ...config, traces: [...traces, trace] });
+      onConfigChange({ ...config, traces: addCsvColumnTrace(traces, column, removedRef.current[column]) });
     } else {
       const existing = traces.find(t => t.y === column);
       if (existing) removedRef.current[column] = existing;
       onConfigChange({ ...config, traces: traces.filter(t => t.y !== column) });
+    }
+  };
+
+  const plotColumns = cols.filter(c => c !== config.x);
+  const setAll = (on: boolean) => {
+    if (on) {
+      const next = plotColumns.reduce((selected, column) => addCsvColumnTrace(selected, column, removedRef.current[column]), traces);
+      onConfigChange({ ...config, traces: next });
+    } else {
+      for (const column of plotColumns) {
+        const existing = traces.find(trace => trace.y === column && !trace.expression);
+        if (existing) removedRef.current[column] = existing;
+      }
+      onConfigChange({ ...config, traces: traces.filter(trace => trace.expression || !plotColumns.includes(trace.y ?? '')) });
     }
   };
 
@@ -64,9 +69,16 @@ export function CsvColumnPicker({ config, columns, numericColumns = [], onConfig
       </div>
 
       <div className="space-y-2">
-        <Label>Columns to plot</Label>
+        <div className="flex items-center justify-between gap-2">
+          <Label>Columns to plot</Label>
+          <div className="flex items-center gap-1 shrink-0">
+            <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setAll(true)}>All on</Button>
+            <span className="text-xs text-muted-foreground">|</span>
+            <Button type="button" variant="ghost" size="sm" className="h-6 px-2 text-xs" onClick={() => setAll(false)}>All off</Button>
+          </div>
+        </div>
         <div className="border rounded-md divide-y max-h-[360px] overflow-y-auto">
-          {cols.filter(c => c !== config.x).map(c => {
+          {plotColumns.map(c => {
             const on = traces.some(t => t.y === c);
             return (
               <label key={c} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs cursor-pointer hover:bg-muted/50">

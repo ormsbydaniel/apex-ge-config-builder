@@ -46,6 +46,7 @@ import { fetchAndParseCSV, type ParsedCSVData } from '@/utils/csvParser';
 import { WorkflowChartData } from '@/components/charts/WorkflowChartData';
 import type { AlgorithmChartContext } from '@/utils/charts/algorithmDefinition';
 import { saveWorkflowChart } from '@/utils/charts/workflowChart';
+import { addCsvColumnTrace } from '@/utils/charts/csvColumnTraces';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
 import { resolveDataSourceInspectionAccess } from '@/utils/stacAssetFormat';
 
@@ -185,6 +186,7 @@ export function ChartSourceForm({
   
   const [workflowSample, setWorkflowSample] = useState<ParsedCSVData>({ columns: [], data: [] });
   const [workflowSampleLabel, setWorkflowSampleLabel] = useState('');
+  const workflowColumnsRef = useRef('');
   const initialEditorConfig = useMemo(() => workflowContext && editingChart ? saveWorkflowChart(editingChart) : editingChart,
     [editingChart, workflowContext?.serviceId, workflowContext?.serviceProvider]);
 
@@ -207,8 +209,21 @@ export function ChartSourceForm({
   const handleWorkflowSample = useCallback((data: ParsedCSVData, defaultX?: string, label = '') => {
     setWorkflowSample(data);
     setWorkflowSampleLabel(label);
-    if (defaultX) setChartConfig(previous => previous.x ? previous : { ...previous, x: defaultX });
-  }, [setChartConfig]);
+    if (data.columns.length === 0) return;
+    const columnsKey = JSON.stringify(data.columns);
+    const selectAll = !editingChart && columnsKey !== workflowColumnsRef.current;
+    workflowColumnsRef.current = columnsKey;
+    setChartConfig(previous => {
+      const x = typeof previous.x === 'string' && data.columns.includes(previous.x)
+        ? previous.x : defaultX ?? data.columns[0];
+      if (editingChart) return previous.x ? previous : { ...previous, x };
+      if (!selectAll) return previous;
+      const retained = (previous.traces ?? []).filter(trace => trace.expression || data.columns.includes(trace.y ?? '') && trace.y !== x);
+      const traces = data.columns.filter(column => column && column !== x)
+        .reduce((selected, column) => addCsvColumnTrace(selected, column), retained);
+      return { ...previous, x, traces };
+    });
+  }, [editingChart, setChartConfig]);
 
   // Get available columns from parsed data
   const availableColumns = parsedData.columns;

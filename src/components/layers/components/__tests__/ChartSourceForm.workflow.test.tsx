@@ -26,10 +26,14 @@ describe('workflow chart editor', () => {
     const props = { services: [], workflowContext: context, onAddChart: add, onCancel: vi.fn() };
     const view = render(<ChartSourceForm {...props} />);
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Plot B04_mean' })).toBeInTheDocument());
+    expect(screen.getByRole('switch', { name: 'Plot B04_mean' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Plot B08_sd' })).toBeChecked();
+    expect(preview.mock.lastCall?.[0].config.traces).toHaveLength(14);
     fireEvent.change(screen.getByLabelText('CSV text'), { target: { value: 'date,temperature,humidity\n2026-01-01,12,70\n2026-01-02,14,65' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use CSV text' }));
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Plot temperature' })).toBeInTheDocument());
-    fireEvent.click(screen.getByRole('switch', { name: 'Plot temperature' }));
+    expect(screen.getByRole('switch', { name: 'Plot temperature' })).toBeChecked();
+    expect(screen.getByRole('switch', { name: 'Plot humidity' })).toBeChecked();
     tab('Chart Title');
     fireEvent.change(screen.getByLabelText('Main Title (optional)'), { target: { value: 'Weather' } });
     tab('Data Sources');
@@ -57,5 +61,26 @@ describe('workflow chart editor', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Update Chart' }));
     expect(update.mock.calls[0][0].sources).toEqual([{ type: 'externalURL', format: 'csv', label: 'Result', sortRows: undefined }, { type: 'externalURL', url: 'https://extra' }]);
     expect(update.mock.calls[0][0].x).toBe('category');
+  });
+
+  it('keeps All off across tab switches rather than applying defaults again', async () => {
+    render(<ChartSourceForm services={[]} workflowContext={context} onAddChart={vi.fn()} onCancel={vi.fn()} />);
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Plot B04_mean' })).toBeChecked());
+    fireEvent.click(screen.getByRole('button', { name: 'All off' }));
+    expect(preview.mock.lastCall?.[0].config.traces).toEqual([]);
+    tab('Styling');
+    tab('Data Sources');
+    expect(screen.getByRole('switch', { name: 'Plot B04_mean' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'All on' }));
+    expect(preview.mock.lastCall?.[0].config.traces).toHaveLength(14);
+  });
+
+  it('does not turn on unselected columns in an existing chart when its sample loads', async () => {
+    const chart: ChartConfig = { x: 'date', traces: [{ y: 'B04_mean', name: 'Red mean', type: 'scatter' }], sources: [{ type: 'externalURL' }] };
+    render(<ChartSourceForm services={[]} workflowContext={context} editingChart={chart} onAddChart={vi.fn()} onCancel={vi.fn()} />);
+    tab('Data Sources');
+    await waitFor(() => expect(screen.getByRole('switch', { name: 'Plot B04_mean' })).toBeChecked());
+    expect(screen.getByRole('switch', { name: 'Plot B08_mean' })).not.toBeChecked();
+    expect(preview.mock.lastCall?.[0].config.traces).toEqual(chart.traces);
   });
 });
