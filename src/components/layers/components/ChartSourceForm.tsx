@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { isSortedByLargest, setSortByLargest } from '@/utils/charts/barSort';
 import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft, Trash2 } from 'lucide-react';
 import { Service, LayerInfo } from '@/types/config';
 import { DataSourceItem } from '@/types/dataSource';
@@ -1579,7 +1580,19 @@ export function ChartSourceForm({
                         hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
                       />
                     ) : (
-                      <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
+                      <div className="space-y-3">
+                        {isFieldValuesMode && (
+                          <div className="flex items-center justify-between gap-3">
+                            <Label htmlFor="fv-sort-largest" className="text-xs">Sort by largest</Label>
+                            <Switch
+                              id="fv-sort-largest"
+                              checked={isSortedByLargest(chartConfig)}
+                              onCheckedChange={on => setChartConfig(setSortByLargest(chartConfig, on))}
+                            />
+                          </div>
+                        )}
+                        <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
+                      </div>
                     )}
                   </TabsContent>
 

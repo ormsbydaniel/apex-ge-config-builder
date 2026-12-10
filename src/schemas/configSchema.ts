@@ -98,6 +98,7 @@ const ChartAxisSchema = z.object({
   ticksuffix: z.string().optional(),
   tickprefix: z.string().optional(),
   type: z.enum(['date', 'linear', 'category', '-']).optional(),
+  categoryorder: z.string().optional(),
   tickangle: z.number().optional(),
   showgrid: z.boolean().optional(),
   range: z.array(z.any()).length(2).optional(),

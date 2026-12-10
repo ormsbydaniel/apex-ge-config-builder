@@ -119,6 +119,8 @@ export interface ChartAxis {
   ticksuffix?: string;
   tickprefix?: string;
   type?: 'date' | 'linear' | 'category' | '-';
+  /** Plotly category order, e.g. 'total descending' for sort by largest. */
+  categoryorder?: string;
   tickangle?: number;
   showgrid?: boolean;
   range?: any[];  // Use any[] for flexibility with Zod passthrough
