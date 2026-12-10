@@ -1014,7 +1014,8 @@ export function ChartSourceForm({
                 {showExpressions && <TabsTrigger value="expressions">Expressions</TabsTrigger>}
                 {showErrorBarsTab && <TabsTrigger value="errorbars">Error bars</TabsTrigger>}
                 <TabsTrigger value="styling">Styling</TabsTrigger>
-                <TabsTrigger value="axes">{displayType === 'pie' ? 'Options' : 'Axes'}</TabsTrigger>
+                <TabsTrigger value="options">Options</TabsTrigger>
+                {displayType !== 'pie' && <TabsTrigger value="axes">Axes</TabsTrigger>}
                 <TabsTrigger value="legend">Legend</TabsTrigger>
                 <TabsTrigger value="advanced">Advanced</TabsTrigger>
               </TabsList>
@@ -1579,31 +1580,39 @@ export function ChartSourceForm({
                     )}
                   </TabsContent>
 
+                  <TabsContent value="options" className="mt-0">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data Sources first.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {displayType === 'pie' ? (
+                          <PieStyleEditor
+                            config={chartConfig}
+                            onChange={setChartConfig}
+                            section="options"
+                            hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                          />
+                        ) : isBarChart(chartConfig) && (
+                          <BarOptionsEditor config={chartConfig} onChange={setChartConfig} />
+                        )}
+                        <TraceFilterEditor config={chartConfig} onChange={setChartConfig} />
+                      </div>
+                    )}
+                  </TabsContent>
+
+                  {displayType !== 'pie' && (
                   <TabsContent value="axes" className="mt-0">
                     {!showConfig ? (
                       <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
                         Set up the data in Data Sources first.
                       </p>
-                    ) : displayType === 'pie' ? (
-                      <div className="space-y-3">
-                      <PieStyleEditor
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                        section="options"
-                        hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
-                      />
-                      <TraceFilterEditor config={chartConfig} onChange={setChartConfig} />
-                      </div>
                     ) : (
-                      <div className="space-y-3">
-                        {isBarChart(chartConfig) && (
-                          <BarOptionsEditor config={chartConfig} onChange={setChartConfig} />
-                        )}
-                        <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
-                        <TraceFilterEditor config={chartConfig} onChange={setChartConfig} />
-                      </div>
+                      <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
                     )}
                   </TabsContent>
+                  )}
 
                   <TabsContent value="legend" className="mt-0">
                     {!showConfig ? (

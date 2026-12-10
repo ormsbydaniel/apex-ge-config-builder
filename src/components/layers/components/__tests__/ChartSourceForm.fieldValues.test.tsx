@@ -141,7 +141,7 @@ describe('Field Values chart saving', () => {
       onCancel={vi.fn()}
     />);
 
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Axes' }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Options' }), { button: 0, ctrlKey: false });
     fireEvent.click(screen.getByRole('switch', { name: 'Show category axis labels' }));
     fireEvent.click(screen.getByRole('button', { name: 'Update Chart' }));
 
@@ -165,7 +165,7 @@ describe('Field Values chart saving', () => {
       onCancel={vi.fn()}
     />);
 
-    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Axes' }), { button: 0, ctrlKey: false });
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Options' }), { button: 0, ctrlKey: false });
     fireEvent.click(screen.getByRole('switch', { name: 'Show data labels' }));
     fireEvent.click(screen.getByRole('button', { name: 'Update Chart' }));
 
