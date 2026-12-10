@@ -1,10 +1,12 @@
 import { DataSource, Service } from '@/types/config';
 import { ChartConfig } from '@/types/chart';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import { Plus, Trash2, BarChart3, Edit, Copy } from 'lucide-react';
 
 interface ChartsTabProps {
   source: DataSource;
+  sourceLabel?: string;
   services: Service[];
   layerIndex: number;
   onAdd: (layerIndex: number) => void;
@@ -17,6 +19,7 @@ interface ChartsTabProps {
 
 export function ChartsTab({
   source,
+  sourceLabel,
   services,
   layerIndex,
   onAdd,
@@ -58,9 +61,14 @@ export function ChartsTab({
                   <p className="text-sm font-medium">
                     {chart.title || `Chart ${index + 1}`}
                   </p>
+                  {sourceLabel && <div className="flex flex-wrap gap-1 mt-1">
+                    <Badge variant="outline">{chart.chartType === 'pie' ? 'Pie' : chart.traces?.[0]?.type || 'scatter'}</Badge>
+                    <Badge variant="outline">{chart.traces?.length || 0} traces</Badge>
+                    {chart.traces?.some(trace => trace.filter) && <Badge variant="outline">Filtered</Badge>}
+                  </div>}
                   {chart.sources && chart.sources.length > 0 && (
                     <p className="text-xs text-muted-foreground truncate max-w-[300px]">
-                      {chart.sources[0].url || 'No URL configured'}
+                      {sourceLabel || chart.sources[0].url || 'No URL configured'}
                     </p>
                   )}
                 </div>
@@ -90,6 +98,8 @@ export function ChartsTab({
                   variant="ghost"
                   size="sm"
                   onClick={() => onRemove(layerIndex, index)}
+                  aria-label={`Delete ${chart.title || `Chart ${index + 1}`}`}
+                  title="Delete chart"
                   className="text-destructive hover:text-destructive"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -103,9 +113,9 @@ export function ChartsTab({
           <p className="text-sm text-muted-foreground mb-4">
             No charts configured yet
           </p>
-          <p className="text-xs text-muted-foreground mb-4">
+          {!sourceLabel && <p className="text-xs text-muted-foreground mb-4">
             Charts can display data from CSV sources using Plotly
-          </p>
+          </p>}
         </div>
       )}
 

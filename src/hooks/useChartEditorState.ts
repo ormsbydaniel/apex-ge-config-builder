@@ -4,9 +4,10 @@ import { fetchAndParseCSV, ParsedCSVData, getNumericColumns, getDateColumns } fr
 
 interface UseChartEditorStateProps {
   initialConfig?: ChartConfig;
+  sampleData?: ParsedCSVData;
 }
 
-export function useChartEditorState({ initialConfig }: UseChartEditorStateProps) {
+export function useChartEditorState({ initialConfig, sampleData }: UseChartEditorStateProps) {
   const [config, setConfig] = useState<ChartConfig>(initialConfig || {
     chartType: 'xy',
     title: '',
@@ -30,11 +31,14 @@ export function useChartEditorState({ initialConfig }: UseChartEditorStateProps)
     }
   }, [initialConfig]);
 
-  const numericColumns = getNumericColumns(parsedData.data, parsedData.columns);
-  const dateColumns = getDateColumns(parsedData.data, parsedData.columns);
+  const displayedData = sampleData ?? parsedData;
+  const numericColumns = getNumericColumns(displayedData.data, displayedData.columns);
+  const dateColumns = getDateColumns(displayedData.data, displayedData.columns);
 
   // Fetch CSV when sources change
   useEffect(() => {
+    if (sampleData !== undefined) return;
+    let cancelled = false;
     const source = config.sources?.[0];
     if (!source?.url) {
       setParsedData({ columns: [], data: [] });
@@ -43,9 +47,10 @@ export function useChartEditorState({ initialConfig }: UseChartEditorStateProps)
 
     setIsLoading(true);
     fetchAndParseCSV(source.url)
-      .then(setParsedData)
-      .finally(() => setIsLoading(false));
-  }, [config.sources?.[0]?.url]);
+      .then(data => { if (!cancelled) setParsedData(data); })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
+    return () => { cancelled = true; };
+  }, [config.sources?.[0]?.url, sampleData]);
 
   const updateConfig = useCallback((updates: Partial<ChartConfig>) => {
     setConfig(prev => ({ ...prev, ...updates }));
@@ -86,8 +91,8 @@ export function useChartEditorState({ initialConfig }: UseChartEditorStateProps)
     config,
     setConfig,
     updateConfig,
-    parsedData,
-    isLoading,
+    parsedData: displayedData,
+    isLoading: sampleData !== undefined ? false : isLoading,
     numericColumns,
     dateColumns,
     selectedTraceIndex,

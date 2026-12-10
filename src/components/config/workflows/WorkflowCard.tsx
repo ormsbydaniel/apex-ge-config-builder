@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ChartsTab } from '@/components/layers/components/ChartsTab';
+import { BarChart3 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
@@ -45,6 +47,10 @@ interface WorkflowCardProps {
   onMoveToTop: () => void;
   onMoveToBottom: () => void;
   onUpdate: (workflow: WorkflowItem) => void;
+  onAddChart: () => void;
+  onEditChart: (chartIndex: number) => void;
+  onRemoveChart: (chartIndex: number) => void;
+  onDuplicateChart: (chartIndex: number) => void;
 }
 
 /**
@@ -60,6 +66,11 @@ const toSourceAdapter = (wf: WorkflowItem): DataSource => ({
 
 export const WorkflowCard = ({
   workflow,
+  index,
+  onAddChart,
+  onEditChart,
+  onRemoveChart,
+  onDuplicateChart,
   isFirst,
   isLast,
   onEdit,
@@ -276,6 +287,22 @@ export const WorkflowCard = ({
               />
             )}
 
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h4 className="flex items-center gap-2 text-sm font-medium"><BarChart3 className="h-4 w-4 text-muted-foreground" />Charts</h4>
+                {workflow.charts !== undefined && <Button variant="ghost" size="sm" onClick={() => {
+                  const { charts: _charts, ...automatic } = workflow;
+                  onUpdate(automatic);
+                }}>Use automatic charts</Button>}
+                {workflow.charts === undefined && <Button variant="ghost" size="sm" onClick={() => onUpdate({ ...workflow, charts: [] })}>Disable charts</Button>}
+              </div>
+              {workflow.charts === undefined ? <p className="text-xs text-muted-foreground">Automatic result charts</p> : workflow.charts.length === 0 ? <p className="text-xs text-muted-foreground">Result charts disabled</p> : null}
+              <ChartsTab source={adapter} sourceLabel="Algorithm result CSV" services={[]} layerIndex={index}
+                onAdd={onAddChart} onStartChartForm={onAddChart}
+                onEditChartSource={(_, chartIndex) => onEditChart(chartIndex)}
+                onRemove={(_, chartIndex) => onRemoveChart(chartIndex)}
+                onDuplicate={(_, chartIndex) => onDuplicateChart(chartIndex)} />
+            </section>
             <LayerControlsDisplay source={adapter} onSave={handleControlsSave} />
           </CardContent>
         </CollapsibleContent>

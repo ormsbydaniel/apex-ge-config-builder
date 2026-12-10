@@ -110,6 +110,10 @@ const ConfigBuilderContent = () => {
     importTargetGroup,
     importTargetSubGroup,
     updateConfig,
+    addWorkflowChart,
+    updateWorkflowChart,
+    removeWorkflowChart,
+    duplicateWorkflowChart,
     addWorkflow,
     updateWorkflow,
     removeWorkflow,
@@ -409,6 +413,10 @@ const ConfigBuilderContent = () => {
                 <WorkflowsTab
                   workflows={(config as any).workflows ?? []}
                   services={config.services}
+                  addWorkflowChart={addWorkflowChart}
+                  updateWorkflowChart={updateWorkflowChart}
+                  removeWorkflowChart={removeWorkflowChart}
+                  duplicateWorkflowChart={duplicateWorkflowChart}
                   addWorkflow={addWorkflow}
                   updateWorkflow={updateWorkflow}
                   removeWorkflow={removeWorkflow}

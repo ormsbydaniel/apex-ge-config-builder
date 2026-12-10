@@ -20,6 +20,10 @@ interface SortableWorkflowCardProps {
   onMoveToTop: () => void;
   onMoveToBottom: () => void;
   onUpdate: (workflow: WorkflowItem) => void;
+  onAddChart: () => void;
+  onEditChart: (chartIndex: number) => void;
+  onRemoveChart: (chartIndex: number) => void;
+  onDuplicateChart: (chartIndex: number) => void;
 }
 
 const SortableWorkflowCard = ({ id, ...cardProps }: SortableWorkflowCardProps) => {

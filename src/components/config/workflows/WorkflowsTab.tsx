@@ -2,6 +2,10 @@
 // persisted `workflows` config key are kept for backwards compatibility with
 // existing config JSON. Rename UI labels only.
 import { useState } from 'react';
+import type { ChartConfig } from '@/types/chart';
+import { ChartSourceForm } from '@/components/layers/components/ChartSourceForm';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
+import { useConfig } from '@/contexts/ConfigContext';
 import {
   DndContext,
   closestCenter,
@@ -31,6 +35,10 @@ import { resolveProviderUrl, getCachedEntries } from '@/lib/catalogue/apexCatalo
 
 interface WorkflowsTabProps {
   workflows: WorkflowItem[];
+  addWorkflowChart: (workflowIndex: number, chart: ChartConfig) => void;
+  updateWorkflowChart: (workflowIndex: number, chartIndex: number, chart: ChartConfig) => void;
+  removeWorkflowChart: (workflowIndex: number, chartIndex: number) => void;
+  duplicateWorkflowChart: (workflowIndex: number, chartIndex: number) => void;
   services: Service[];
   addWorkflow: (workflow: WorkflowItem) => void;
   updateWorkflow: (index: number, workflow: WorkflowItem) => void;
@@ -41,6 +49,10 @@ interface WorkflowsTabProps {
 
 export const WorkflowsTab = ({
   workflows,
+  addWorkflowChart,
+  updateWorkflowChart,
+  removeWorkflowChart,
+  duplicateWorkflowChart,
   services,
   addWorkflow,
   updateWorkflow,
@@ -48,6 +60,13 @@ export const WorkflowsTab = ({
   duplicateWorkflow,
   moveWorkflow,
 }: WorkflowsTabProps) => {
+  const { dispatch } = useConfig();
+  const [chartSelection, setChartSelection] = useState<{ workflowIndex: number; chartIndex?: number } | null>(null);
+  const chartWorkflow = chartSelection ? workflows[chartSelection.workflowIndex] : undefined;
+  const closeChart = () => {
+    setChartSelection(null);
+    dispatch({ type: 'SET_UNSAVED_FORM_CHANGES', payload: { hasChanges: false, description: null } });
+  };
   const [catalogueOpen, setCatalogueOpen] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
   const [prefill, setPrefill] = useState<Partial<WorkflowItem> | null>(null);
@@ -168,12 +187,33 @@ export const WorkflowsTab = ({
                   onMoveToTop={() => moveWorkflow(index, 0)}
                   onMoveToBottom={() => moveWorkflow(index, workflows.length - 1)}
                   onUpdate={(wf) => updateWorkflow(index, wf)}
+                  onAddChart={() => setChartSelection({ workflowIndex: index })}
+                  onEditChart={(chartIndex) => setChartSelection({ workflowIndex: index, chartIndex })}
+                  onRemoveChart={(chartIndex) => removeWorkflowChart(index, chartIndex)}
+                  onDuplicateChart={(chartIndex) => duplicateWorkflowChart(index, chartIndex)}
                 />
               ))}
             </SortableContext>
           </DndContext>
         )}
       </CardContent>
+
+      <Dialog open={!!chartWorkflow} onOpenChange={open => { if (!open) closeChart(); }}>
+        <DialogContent className="max-w-[95vw] w-[1400px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{chartSelection?.chartIndex !== undefined ? 'Edit Chart' : 'Add Chart'} · {chartWorkflow?.serviceTitle || chartWorkflow?.serviceId}</DialogTitle>
+            <DialogDescription className="sr-only">Algorithm result chart settings</DialogDescription>
+          </DialogHeader>
+          {chartWorkflow && chartSelection && <ChartSourceForm
+            services={services} workflowContext={chartWorkflow}
+            editingChart={chartSelection.chartIndex !== undefined ? chartWorkflow.charts?.[chartSelection.chartIndex] : undefined}
+            editingIndex={chartSelection.chartIndex}
+            onCancel={closeChart}
+            onAddChart={chart => { addWorkflowChart(chartSelection.workflowIndex, chart); closeChart(); }}
+            onUpdateChart={(chart, chartIndex) => { updateWorkflowChart(chartSelection.workflowIndex, chartIndex, chart); closeChart(); }}
+          />}
+        </DialogContent>
+      </Dialog>
 
       <CatalogueBrowserDialog
         open={catalogueOpen}

@@ -1,6 +1,8 @@
 import { useCallback } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { WorkflowItem } from '@/types/dataSource';
+import type { ChartConfig } from '@/types/chart';
+import { duplicateChartConfig } from '@/utils/charts/duplicateChart';
 
 interface UseWorkflowActionsProps {
   config: { workflows?: WorkflowItem[] };
@@ -77,8 +79,37 @@ export const useWorkflowActions = ({ config, dispatch }: UseWorkflowActionsProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.workflows, dispatch]);
 
+  const changeCharts = useCallback((workflowIndex: number, change: (charts: ChartConfig[]) => ChartConfig[]) => {
+    const workflow = config.workflows?.[workflowIndex];
+    if (!workflow) return;
+    const next = (config.workflows ?? []).map((item, index) => index === workflowIndex
+      ? { ...item, charts: change(item.charts ?? []) } : item);
+    dispatch({ type: 'UPDATE_WORKFLOWS', payload: next });
+  }, [config.workflows, dispatch]);
+
+  const addWorkflowChart = (workflowIndex: number, chart: ChartConfig) => changeCharts(workflowIndex, charts => [...charts, chart]);
+  const updateWorkflowChart = (workflowIndex: number, chartIndex: number, chart: ChartConfig) => {
+    if (!config.workflows?.[workflowIndex]?.charts?.[chartIndex]) return;
+    changeCharts(workflowIndex, charts => charts.map((item, index) => index === chartIndex ? chart : item));
+  };
+  const removeWorkflowChart = (workflowIndex: number, chartIndex: number) => {
+    if (!config.workflows?.[workflowIndex]?.charts?.[chartIndex]) return;
+    changeCharts(workflowIndex, charts => charts.filter((_, index) => index !== chartIndex));
+    toast({ title: 'Chart removed' });
+  };
+  const duplicateWorkflowChart = (workflowIndex: number, chartIndex: number) => {
+    const original = config.workflows?.[workflowIndex]?.charts?.[chartIndex];
+    if (!original) return;
+    changeCharts(workflowIndex, charts => [...charts.slice(0, chartIndex + 1), duplicateChartConfig(original, chartIndex), ...charts.slice(chartIndex + 1)]);
+    toast({ title: 'Chart duplicated' });
+  };
+
   return {
     workflows: list(),
+    addWorkflowChart,
+    updateWorkflowChart,
+    removeWorkflowChart,
+    duplicateWorkflowChart,
     addWorkflow,
     updateWorkflow,
     removeWorkflow,

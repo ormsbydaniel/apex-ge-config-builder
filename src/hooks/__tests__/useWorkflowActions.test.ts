@@ -85,4 +85,22 @@ describe('useWorkflowActions', () => {
     act(() => result.current.moveWorkflow(0, 0));
     expect(dispatch).not.toHaveBeenCalled();
   });
+
+  it('manages charts and inserts independent duplicates after the original', () => {
+    const dispatch = vi.fn();
+    const chart = { title: 'NDVI', traces: [{ filter: { exclude: { values: [0] } } }] };
+    const { result } = renderHook(() => useWorkflowActions({ config: { workflows: [{ ...makeWf('a'), charts: [chart, { title: 'Last' }] }] }, dispatch }));
+    act(() => result.current.duplicateWorkflowChart(0, 0));
+    const charts = dispatch.mock.calls[0][0].payload[0].charts;
+    expect(charts.map((c: any) => c.title)).toEqual(['NDVI', 'NDVI (Copy)', 'Last']);
+    charts[1].traces[0].filter.exclude.values.push(1);
+    expect(chart.traces[0].filter.exclude.values).toEqual([0]);
+  });
+
+  it('keeps an explicitly empty chart list when deleting the last chart', () => {
+    const dispatch = vi.fn();
+    const { result } = renderHook(() => useWorkflowActions({ config: { workflows: [{ ...makeWf('a'), charts: [{ title: 'Only' }] }] }, dispatch }));
+    act(() => result.current.removeWorkflowChart(0, 0));
+    expect(dispatch.mock.calls[0][0].payload[0].charts).toEqual([]);
+  });
 });

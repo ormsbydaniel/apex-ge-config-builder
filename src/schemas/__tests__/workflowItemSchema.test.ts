@@ -88,4 +88,10 @@ describe('WorkflowItemSchema (canonical SourceShape)', () => {
     expect(wf.meta.units).toBe('m');
     expect(wf.data[0].bands).toEqual([1, 2, 3]);
   });
+
+  it('round-trips a workflow chart without a first-source URL', () => {
+    const chart = { title: 'NDVI', x: 'date', sources: [{ type: 'externalURL', format: 'csv' }], traces: [{ expression: '[B08_mean] / [B04_mean]' }] };
+    const parsed = DataSourceSchema.parse(wrap([{ serviceId: 'stats', serviceProvider: 'vito', charts: [chart] }])) as any;
+    expect(parsed.workflows[0].charts).toEqual([chart]);
+  });
 });

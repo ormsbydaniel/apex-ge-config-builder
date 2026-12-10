@@ -94,7 +94,7 @@
 
 - [x] Phase 1: chart add/edit opens in a landscape modal over the layer list (settings left, preview right).
 - [ ] Phase 2: chart type registry, ready for a new type (type not yet chosen).
-- [ ] Phase 3: charts on algorithms from result outputs (waits on how outputs are described and viewer support).
+- [x] Phase 3: algorithm chart editing with per-algorithm definition inspection and in-memory CSV samples (authenticated execution selection tracked below).
 
 # Bar and column data labels
 
@@ -109,3 +109,9 @@
 - [x] Add per-series exclude, threshold and maximum-item controls, with tabular-only grouping.
 - [x] Match preview filtering, grouped tooltips, colours and bucket-last sorting across data sources.
 - [x] Test the rule pipeline, saved settings and preview output; document the contract.
+
+# Dynamic workflow charts
+- [x] Save the approved plan and implement conservative per-algorithm definition inspection with in-memory samples.
+- [x] Add workflow chart management and connect the existing chart dialog.
+- [x] Verify schema/persistence and focused chart/workflow tests.
+- [ ] Authenticated execution picker and multiple-output targeting — awaits GE developer contract/CORS confirmation.

@@ -1,3 +1,5 @@
+import type { ChartConfig } from './chart';
+
 /**
  * Data source item and related configuration type definitions
  */
@@ -126,6 +128,7 @@ export interface ServiceDetails {
 // fields are accepted via the index signature so this stays in sync with the
 // canonical SourceShape in configSchema.ts without manual duplication.
 export interface WorkflowItem {
+  charts?: ChartConfig[];
   serviceId?: string;
   serviceProvider?: string;
   serviceTitle?: string;

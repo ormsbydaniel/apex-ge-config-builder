@@ -36,3 +36,6 @@
 - Field Values charts may be pie, bar or horizontal bar (`orientation: "h"` on the trace); type switching and save cleanup live in `src/utils/charts/pieStyle.ts`, per-field colours sit in `marker.colors` (pie) or a `marker.color` array (bar), so each type saves only its own keys.
 - Field Values chart previews sample up to 50 real features via `src/utils/charts/fieldValuesSample.ts` with Previous/Next navigation; samples stay in memory and never reach the saved chart.
 - Store value filters only on chart traces (including legacy CSV pies); apply the shared `traceFilter` pipeline to all preview sources, with drop-only pixel rules and bucket-last sorting, so saved rules and sampled previews follow the same Explorer contract.
+
+- Workflow chart inspection lives in `src/utils/charts/algorithmDefinition.ts` and only infers recognised result-connected graph patterns; synthetic and real samples stay in memory so arbitrary algorithm definitions are never executed or mistaken for real results.
+- Workflow charts use the existing `ChartSourceForm` with workflow context and serialize via `saveWorkflowChart` without the first source URL; absent charts retain Explorer defaults while an empty array explicitly disables charts.

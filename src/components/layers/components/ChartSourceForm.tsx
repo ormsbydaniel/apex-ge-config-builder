@@ -42,7 +42,10 @@ import { BarLayoutControls } from '@/components/charts/BarLayoutControls';
 import { BarOptionsEditor } from '@/components/charts/BarOptionsEditor';
 import { TraceFilterEditor } from '@/components/charts/TraceFilterEditor';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
-import { fetchAndParseCSV } from '@/utils/csvParser';
+import { fetchAndParseCSV, type ParsedCSVData } from '@/utils/csvParser';
+import { WorkflowChartData } from '@/components/charts/WorkflowChartData';
+import type { AlgorithmChartContext } from '@/utils/charts/algorithmDefinition';
+import { saveWorkflowChart } from '@/utils/charts/workflowChart';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
 import { resolveDataSourceInspectionAccess } from '@/utils/stacAssetFormat';
 
@@ -76,6 +79,7 @@ import { FeatureSampleNavigator } from '@/components/charts/FeatureSampleNavigat
 import { loadSampleFeatures, featureValues, featureLabel, type FeatureSample } from '@/utils/charts/fieldValuesSample';
 
 interface ChartSourceFormProps {
+  workflowContext?: AlgorithmChartContext;
   services: Service[];
   onAddChart: (chart: ChartConfig) => void;
   onCancel: () => void;
@@ -99,13 +103,14 @@ export function ChartSourceForm({
   cogSources = [],
   timeSeriesCogSources = [],
   vectorSources = [],
-  categories
+  categories,
+  workflowContext
 }: ChartSourceFormProps) {
   const { toast } = useToast();
   const { dispatch } = useConfig();
   
   const [sourceType, setSourceType] = useState<'service' | 'direct' | 'pixelValues' | 'pixelTimeSeries' | 'fieldValues'>(
-    editingChart?.sources?.[0]?.type === 'pixelValues'
+    !workflowContext && editingChart?.sources?.[0]?.type === 'pixelValues'
       ? 'pixelValues'
       : editingChart?.sources?.[0]?.type === 'pixelTimeSeries'
         ? 'pixelTimeSeries'
@@ -114,7 +119,7 @@ export function ChartSourceForm({
           : 'direct'
   );
   // Page 1 = data source cards, page 2 = editor. Editing an existing chart opens on page 2.
-  const [page, setPage] = useState<1 | 2>(editingChart ? 2 : 1);
+  const [page, setPage] = useState<1 | 2>(editingChart || workflowContext ? 2 : 1);
   /** Trace index whose error bars are being styled (null = styling the series itself). */
   const [errorBarStyleIndex, setErrorBarStyleIndex] = useState<number | null>(null);
   const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
@@ -178,6 +183,11 @@ export function ChartSourceForm({
   const [previewOpen, setPreviewOpen] = useState(true);
   const [activeTab, setActiveTab] = useState(editingChart !== undefined ? 'title' : 'data');
   
+  const [workflowSample, setWorkflowSample] = useState<ParsedCSVData>({ columns: [], data: [] });
+  const [workflowSampleLabel, setWorkflowSampleLabel] = useState('');
+  const initialEditorConfig = useMemo(() => workflowContext && editingChart ? saveWorkflowChart(editingChart) : editingChart,
+    [editingChart, workflowContext?.serviceId, workflowContext?.serviceProvider]);
+
   // Use chart editor state hook
   const {
     config: chartConfig,
@@ -190,9 +200,16 @@ export function ChartSourceForm({
   } = useChartEditorState({
     // IMPORTANT: pass through the actual chart when editing so the form is populated.
     // In "add" mode, let the hook initialize its own defaults; we then sync sources from directUrl.
-    initialConfig: editingChart,
+    initialConfig: initialEditorConfig,
+    sampleData: workflowContext ? workflowSample : undefined,
   });
   
+  const handleWorkflowSample = useCallback((data: ParsedCSVData, defaultX?: string, label = '') => {
+    setWorkflowSample(data);
+    setWorkflowSampleLabel(label);
+    if (defaultX) setChartConfig(previous => previous.x ? previous : { ...previous, x: defaultX });
+  }, [setChartConfig]);
+
   // Get available columns from parsed data
   const availableColumns = parsedData.columns;
 
@@ -432,6 +449,7 @@ export function ChartSourceForm({
 
 
   useEffect(() => {
+    if (workflowContext) return;
     const trimmedUrl = directUrl.trim();
     const currentUrl = chartConfig.sources?.[0]?.url;
     
@@ -441,13 +459,13 @@ export function ChartSourceForm({
         sources: [{ type: 'externalURL' as const, url: trimmedUrl, format: 'csv' as const }]
       }));
     }
-  }, [directUrl, chartConfig.sources, setChartConfig]);
+  }, [directUrl, chartConfig.sources, setChartConfig, workflowContext]);
 
   // Track dirty state and update ConfigContext
   useEffect(() => {
     const hasUrl = directUrl.trim() !== '';
     const hasInlineFields = sourceType === 'fieldValues' && inlineFields.length > 0;
-    if (hasUrl || hasInlineFields) {
+    if (hasUrl || hasInlineFields || workflowContext) {
       setIsDirty(true);
       dispatch({
         type: 'SET_UNSAVED_FORM_CHANGES',
@@ -778,12 +796,12 @@ export function ChartSourceForm({
       return;
     }
 
-    if (csvMode === 'lookup' && !lookupField) {
+    if (!workflowContext && csvMode === 'lookup' && !lookupField) {
       toast({ title: "Missing field", description: "Pick the dataset field that holds each feature's CSV URL.", variant: "destructive" });
       return;
     }
 
-    if (csvMode !== 'lookup' && !directUrl.trim()) {
+    if (!workflowContext && csvMode !== 'lookup' && !directUrl.trim()) {
       toast({
         title: "Missing URL",
         description: "Please provide a chart data source URL.",
@@ -810,7 +828,12 @@ export function ChartSourceForm({
       ...chartConfig,
       title: chartTitle.trim() || undefined,
       subtitle: chartSubtitle.trim() || undefined,
-      sources: [chartSource]
+      sources: workflowContext ? saveWorkflowChart({ ...chartConfig, sources: [{
+        ...(chartConfig.sources?.[0] ?? {}),
+        ...(chartLabel.trim() ? { label: chartLabel.trim() } : { label: undefined }),
+        sortRows: sortRowsByXColumn ? 'x' : undefined,
+      }, ...(chartConfig.sources?.slice(1) ?? [])] }).sources : [chartSource],
+      ...(workflowContext && { x: chartConfig.x || 'date' }),
     };
     // CSV pie presentation stays on `pie`; only the agreed filter belongs to its trace.
     if (displayType === 'pie') {
@@ -839,7 +862,7 @@ export function ChartSourceForm({
       onAddChart(finalConfig);
       toast({
         title: "Chart Added",
-        description: "Chart has been added to the layer.",
+        description: workflowContext ? "Chart has been added to the algorithm." : "Chart has been added to the layer.",
       });
     }
   };
@@ -897,8 +920,8 @@ export function ChartSourceForm({
   const showExpressions = !isFieldValuesMode && displayType !== 'pie' && displayType !== 'histogram';
   const showErrorBarsTab = showExpressions && sourceType !== 'pixelValues' && !isTimeSeriesMode;
   const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1), tsBandNames) : [];
-  const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
-  const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
+  const showConfig = !!workflowContext || hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
+  const showPreview = ((hasUrl || !!workflowContext) && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const stylingTraceIndex = selectedTraceIndex !== null && chartConfig.traces?.[selectedTraceIndex]
     ? selectedTraceIndex
     : (chartConfig.traces?.length ? 0 : null);
@@ -1001,9 +1024,9 @@ export function ChartSourceForm({
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
-                <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
+                {!workflowContext && <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
                   <ArrowLeft className="h-4 w-4 mr-1" /> Back to chart types
-                </Button>
+                </Button>}
               </div>
             </div>
 
@@ -1049,8 +1072,9 @@ export function ChartSourceForm({
                 </div>
                   </TabsContent>
 
-                  <TabsContent value="data" className="mt-0 space-y-6">
-            {(sourceType === 'direct' || sourceType === 'service') && (
+                  <TabsContent value="data" forceMount={workflowContext ? true : undefined} className={`mt-0 space-y-6 ${workflowContext ? "data-[state=inactive]:hidden" : ""}`}>
+            {workflowContext && <WorkflowChartData context={workflowContext} onSample={handleWorkflowSample} />}
+            {!workflowContext && (sourceType === 'direct' || sourceType === 'service') && (
               <div className="flex flex-col items-start gap-2">
                 <Label>CSV source:</Label>
                 <div className="inline-flex rounded-md border p-0.5 bg-muted/40">
@@ -1092,7 +1116,7 @@ export function ChartSourceForm({
             )}
 
             {/* URL Input - only for CSV-based sources */}
-            {csvMode === 'lookup' && sourceType === 'direct' && (
+            {!workflowContext && csvMode === 'lookup' && sourceType === 'direct' && (
               <div className="space-y-3">
                 {vectorSources.length === 0 ? (
                   <div className="flex items-center gap-2 p-4 border border-dashed rounded-lg text-sm text-muted-foreground">
@@ -1188,7 +1212,7 @@ export function ChartSourceForm({
               </div>
             )}
 
-            {csvMode !== 'lookup' && sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries' && (
+            {!workflowContext && csvMode !== 'lookup' && sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries' && (
               <div className="space-y-2">
                 <Label htmlFor="url">CSV URL</Label>
                 <Input
@@ -1666,6 +1690,7 @@ export function ChartSourceForm({
                           categories={categories}
                           inlineValues={isFieldValuesMode ? fvValues?.values : undefined}
                         />
+                        {workflowContext && workflowSampleLabel && <p className="text-xs text-muted-foreground text-center mt-2">{workflowSampleLabel}</p>}
                         {isFieldValuesMode && fvUrl && (
                           <FeatureSampleNavigator index={fvIndex} count={fvSample?.features.length ?? 0} truncated={!!fvSample?.truncated}
                             label={featureLabel(fvFeature, fvIndex)} missing={fvValues?.missing ?? 0} loading={fvLoading} error={fvError} onChange={setFvIndex} />
