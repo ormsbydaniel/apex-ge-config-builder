@@ -4,24 +4,29 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { LineChart, AreaChart, BarChart3, PieChart } from 'lucide-react';
 import { hexToRgba, extractHexColor } from '@/utils/colorPalettes';
+import { fieldValuesChartType, convertFieldValuesType, type FieldValuesChartType } from '@/utils/charts/pieStyle';
 
 type ChartDisplayType = 'line' | 'area' | 'bar' | 'bar-horizontal' | 'histogram' | 'pie';
 
 interface ChartTypeSelectorProps {
   config: ChartConfig;
   onChange: (config: ChartConfig) => void;
-  /** When true, only Pie is selectable; all other types render as greyed out. */
+  /** Field Values mode: only pie and bar types are selectable, using the Field Values conversion. */
   restrictToPie?: boolean;
 }
 
+const FIELD_VALUES_TYPES = ['pie', 'bar', 'bar-horizontal'];
+
 export function ChartTypeSelector({ config, onChange, restrictToPie = false }: ChartTypeSelectorProps) {
-  const currentType = restrictToPie ? 'pie' : getDisplayType(config);
+  const currentType = restrictToPie ? fieldValuesChartType(config) : getDisplayType(config);
 
   const handleTypeChange = (newType: ChartDisplayType) => {
     if (!newType || newType === currentType) return;
-    if (restrictToPie && newType !== 'pie') return;
+    if (restrictToPie && !FIELD_VALUES_TYPES.includes(newType)) return;
 
-    const updatedConfig = convertChartType(config, newType);
+    const updatedConfig = restrictToPie
+      ? convertFieldValuesType(config, newType as FieldValuesChartType)
+      : convertChartType(config, newType);
     onChange(updatedConfig);
   };
 
@@ -72,14 +77,7 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
           </Tooltip>
         )}
 
-        {restrictToPie ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className={disabledClass}><BarChart3 className="h-4 w-4 text-muted-foreground" /></div>
-            </TooltipTrigger>
-            <TooltipContent>{disabledTip}</TooltipContent>
-          </Tooltip>
-        ) : (
+
           <Tooltip>
             <TooltipTrigger asChild>
               <ToggleGroupItem value="bar" aria-label="Vertical Bar Chart">
@@ -88,18 +86,9 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
             </TooltipTrigger>
             <TooltipContent>Bar Chart (vertical)</TooltipContent>
           </Tooltip>
-        )}
 
-        {restrictToPie ? (
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div className={disabledClass}>
-                <BarChart3 className="h-4 w-4 rotate-90 text-muted-foreground" />
-              </div>
-            </TooltipTrigger>
-            <TooltipContent>{disabledTip}</TooltipContent>
-          </Tooltip>
-        ) : (
+
+
           <Tooltip>
             <TooltipTrigger asChild>
               <ToggleGroupItem value="bar-horizontal" aria-label="Horizontal Bar Chart">
@@ -108,7 +97,7 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
             </TooltipTrigger>
             <TooltipContent>Bar Chart (horizontal)</TooltipContent>
           </Tooltip>
-        )}
+
 
         {restrictToPie ? (
           <Tooltip>

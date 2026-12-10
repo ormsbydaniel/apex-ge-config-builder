@@ -32,7 +32,7 @@ import { getBandNames } from '@/utils/charts/bandNames';
 import { assignBandRefs, normaliseBandRef, bandDisplayName, bandNumberOf } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
 import { PieStyleEditor } from '@/components/charts/PieStyleEditor';
-import { matchCategoryColors } from '@/utils/charts/pieStyle';
+import { cleanFieldValuesTrace, matchCategoryColors } from '@/utils/charts/pieStyle';
 import type { Category } from '@/types/category';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
@@ -232,7 +232,7 @@ export function ChartSourceForm({
     if (sourceType !== 'fieldValues') return;
     setChartConfig(prev => {
       const firstTrace = prev.traces?.[0];
-      const alreadyPie = firstTrace?.type === 'pie' || prev.chartType === 'pie';
+      const alreadyPie = firstTrace?.type === 'pie' || firstTrace?.type === 'bar' || prev.chartType === 'pie';
       if (alreadyPie && prev.x === 'field') return prev;
       return {
         ...prev,
@@ -548,10 +548,10 @@ export function ChartSourceForm({
   // Chart type helpers
   const getDisplayType = () => {
     const firstTrace = chartConfig.traces?.[0];
+    if (firstTrace?.type === 'bar') return 'bar';
     if (chartConfig.pie || chartConfig.chartType === 'pie' || firstTrace?.type === 'pie') return 'pie';
     if (!firstTrace) return 'line';
     if (firstTrace.type === 'histogram') return 'histogram';
-    if (firstTrace.type === 'bar') return 'bar';
     if (firstTrace.fill && firstTrace.fill !== 'none') return 'area';
     return 'line';
   };
@@ -752,7 +752,8 @@ export function ChartSourceForm({
       const finalConfig: ChartConfig = {
         ...chartConfig,
         // Inline pie traces require `y: 'value'`; restore it in charts saved by the older editor too.
-        traces: (chartConfig.traces || []).map(t => ({ ...t, y: 'value' })),
+        x: 'field',
+        traces: (chartConfig.traces || []).map(cleanFieldValuesTrace),
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]

@@ -1,4 +1,4 @@
-import { pieTraceProps } from '@/utils/charts/pieStyle';
+import { pieTraceProps, effectiveSliceColors } from '@/utils/charts/pieStyle';
 import type { Category } from '@/types/category';
 import { sortRowsByX } from '@/utils/charts/csvRows';
 import { toPlotlyErrorBar } from '@/utils/charts/errorBars';
@@ -81,6 +81,25 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
         if (config.layout?.legend) pieLayout.legend = config.layout.legend;
 
         return { plotData: [trace], layout: pieLayout, isValid: true, message: '' };
+      }
+
+      if (firstTrace?.type === 'bar') {
+        const horizontal = (firstTrace as any).orientation === 'h';
+        const { marker: m, orientation: _o, bar: _b, y: _y, ...rest } = firstTrace as any;
+        const trace: any = {
+          ...rest,
+          type: 'bar',
+          ...(horizontal ? { orientation: 'h', x: placeholderValues, y: fields } : { x: fields, y: placeholderValues }),
+          marker: { ...(m || {}), color: effectiveSliceColors(firstTrace as any, fields, categories) },
+        };
+        const barLayout: any = {
+          height: config.layout?.height || height,
+          showlegend: false,
+          margin: { t: 20, r: 30, b: horizontal ? 50 : 90, l: horizontal ? 120 : 60 },
+          xaxis: { ...(horizontal ? {} : { tickangle: -45 }), ...(config.layout?.xaxis || {}) },
+          yaxis: { ...(config.layout?.yaxis || {}) },
+        };
+        return { plotData: [trace], layout: barLayout, isValid: true, message: '' };
       }
 
       // Non-pie inline — synthesize { field, value } rows and fall through to XY pipeline

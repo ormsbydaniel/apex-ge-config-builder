@@ -26,13 +26,13 @@ export type PieTraceStyle = Pick<ChartTrace, any> & {
 
 /** True when the trace sets its own slice colours. */
 export function hasCustomSliceColors(trace: PieTraceStyle | undefined): boolean {
-  const c = (trace?.marker as any)?.colors;
+  const c = (trace?.marker as any)?.[sliceColorKey(trace)];
   return Array.isArray(c) && c.length > 0;
 }
 
 /** Colour each slice shows: trace marker colours, else category colours, else the default palette. */
 export function effectiveSliceColors(trace: PieTraceStyle | undefined, fields: string[], categories?: Category[]): string[] {
-  const own: unknown[] = hasCustomSliceColors(trace) ? (trace!.marker as any).colors : [];
+  const own: unknown[] = hasCustomSliceColors(trace) ? (trace!.marker as any)[sliceColorKey(trace)] : [];
   const cats = matchCategoryColors(fields, categories);
   return fields.map((_, i) =>
     (typeof own[i] === 'string' && own[i]) as string || cats?.[i] || TRACE_COLORS[i % TRACE_COLORS.length]);
@@ -77,4 +77,51 @@ export function resetSliceColor(trace: PieTraceStyle | undefined, fields: string
   next[index] = inheritedSliceColor(fields, categories, index);
   const anyOverride = next.some((c, i) => c.toLowerCase() !== inheritedSliceColor(fields, categories, i).toLowerCase());
   return anyOverride ? next : undefined;
+}
+
+export type FieldValuesChartType = 'pie' | 'bar' | 'bar-horizontal';
+
+const PIE_ONLY_KEYS = ['hole', 'textinfo', 'textposition', 'sort'] as const;
+
+/** Marker key that holds per-field colours: `colors` on pie traces, a `color` array on bar traces. */
+export function sliceColorKey(trace: PieTraceStyle | undefined): 'colors' | 'color' {
+  return (trace as any)?.type === 'bar' ? 'color' : 'colors';
+}
+
+/** Field Values chart type shown by the selector. */
+export function fieldValuesChartType(config: { chartType?: string; traces?: any[] }): FieldValuesChartType {
+  const t = config.traces?.[0];
+  if (t?.type === 'bar') return t.orientation === 'h' ? 'bar-horizontal' : 'bar';
+  return 'pie';
+}
+
+/** Switch a Field Values chart between pie and bar types, carrying per-field colours across. */
+export function convertFieldValuesType<C extends { chartType?: string; traces?: any[]; x?: any }>(config: C, type: FieldValuesChartType): C {
+  const t: any = { ...(config.traces?.[0] || {}) };
+  const own = hasCustomSliceColors(t) ? [...(t.marker[sliceColorKey(t)])] : undefined;
+  const marker: any = { ...(t.marker || {}) };
+  delete marker.colors;
+  if (Array.isArray(marker.color)) delete marker.color;
+  delete t.orientation;
+  delete t.bar;
+  if (type === 'pie') {
+    t.type = 'pie';
+    if (own) marker.colors = own;
+  } else {
+    t.type = 'bar';
+    if (type === 'bar-horizontal') t.orientation = 'h';
+    if (own) marker.color = own;
+  }
+  t.marker = Object.keys(marker).length ? marker : undefined;
+  if (!t.marker) delete t.marker;
+  t.y = 'value';
+  return { ...config, chartType: type === 'pie' ? 'pie' : 'xy', x: 'field', traces: [t, ...(config.traces || []).slice(1)] } as C;
+}
+
+/** Trace as saved for a Field Values chart: keys belonging to the other chart type are dropped. */
+export function cleanFieldValuesTrace(trace: any): any {
+  const t = { ...trace, y: 'value' };
+  if (t.type === 'bar') PIE_ONLY_KEYS.forEach(k => delete t[k]);
+  else { delete t.orientation; delete t.bar; }
+  return t;
 }

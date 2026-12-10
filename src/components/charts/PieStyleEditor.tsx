@@ -6,7 +6,7 @@ import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import type { Category } from '@/types/category';
-import { effectiveSliceColors, hasCustomSliceColors, setSliceColor, isSliceOverridden, resetSliceColor } from '@/utils/charts/pieStyle';
+import { sliceColorKey, effectiveSliceColors, hasCustomSliceColors, setSliceColor, isSliceOverridden, resetSliceColor } from '@/utils/charts/pieStyle';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
@@ -41,7 +41,8 @@ export function PieStyleEditor({ config, onChange, section, hasCategoryColors, f
   const sliceColors = effectiveSliceColors(trace, fields, categories);
   const setColors = (colors: string[] | undefined) => {
     const marker = { ...(trace.marker || {}) };
-    if (colors) marker.colors = colors; else delete marker.colors;
+    const key = sliceColorKey(trace);
+    if (colors) marker[key] = colors; else delete marker[key];
     update({ marker: Object.keys(marker).length ? marker : undefined });
   };
 
