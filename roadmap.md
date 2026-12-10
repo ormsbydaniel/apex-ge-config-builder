@@ -101,3 +101,4 @@
 - [x] Add native Plotly label fields to the chart schema, types, cleanup and preview traces.
 - [x] Put Sort by largest and data-label controls in a compact Bar options section on Axes.
 - [x] Test label choices, positioning, type switching, schema persistence and preview output.
+- [x] Hide duplicate category-axis labels for category-based data labels, with a manual override and orientation switching.

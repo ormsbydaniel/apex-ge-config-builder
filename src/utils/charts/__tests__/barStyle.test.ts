@@ -5,7 +5,10 @@ import {
   getBarLabelContent,
   getBarLabelPosition,
   getBarLabelsEnabled,
+  getCategoryAxisLabelsVisible,
+  carryCategoryAxisLabels,
   setBarLabels,
+  setCategoryAxisLabelsVisible,
   type BarLabelContent,
 } from '../barStyle';
 
@@ -54,5 +57,59 @@ describe('bar data labels', () => {
       expect(trace.texttemplate).toBeUndefined();
     }
     expect(getBarLabelsEnabled(disabled.traces?.[0])).toBe(false);
+  });
+});
+
+describe('category axis labels', () => {
+  const vertical: ChartConfig = {
+    chartType: 'xy',
+    traces: [{ y: 'value', type: 'bar', bar: { orientation: 'v' } }],
+  };
+
+  it.each(['category', 'category-value'] as BarLabelContent[])(
+    'hides duplicate X-axis labels for %s data labels',
+    content => {
+      const next = setBarLabels(vertical, { enabled: true, content });
+      expect(next.layout?.xaxis?.showticklabels).toBe(false);
+      expect(next.layout?.yaxis?.showticklabels).toBeUndefined();
+      expect(getCategoryAxisLabelsVisible(next)).toBe(false);
+    },
+  );
+
+  it.each(['value', 'value-percent'] as BarLabelContent[])(
+    'keeps X-axis labels for %s data labels',
+    content => {
+      const next = setBarLabels(vertical, { enabled: true, content });
+      expect(next.layout?.xaxis?.showticklabels).toBeUndefined();
+      expect(getCategoryAxisLabelsVisible(next)).toBe(true);
+    },
+  );
+
+  it('restores category-axis labels when data labels are switched off', () => {
+    const labelled = setBarLabels(vertical, { enabled: true, content: 'category' });
+    const disabled = setBarLabels(labelled, { enabled: false });
+    expect(disabled.layout?.xaxis).toBeUndefined();
+    expect(getCategoryAxisLabelsVisible(disabled)).toBe(true);
+  });
+
+  it('allows the automatic visibility to be overridden in either direction', () => {
+    const labelled = setBarLabels(vertical, { enabled: true, content: 'category-value' });
+    const shown = setCategoryAxisLabelsVisible(labelled, true);
+    expect(shown.layout?.xaxis).toBeUndefined();
+
+    const valueLabels = setBarLabels(vertical, { enabled: true, content: 'value' });
+    const hidden = setCategoryAxisLabelsVisible(valueLabels, false);
+    expect(hidden.layout?.xaxis?.showticklabels).toBe(false);
+  });
+
+  it('moves the override from X to Y when the category axis changes', () => {
+    const verticalHidden = setCategoryAxisLabelsVisible(vertical, false);
+    const horizontal: ChartConfig = {
+      ...verticalHidden,
+      traces: [{ y: 'value', type: 'bar', bar: { orientation: 'h' } }],
+    };
+    const carried = carryCategoryAxisLabels(verticalHidden, horizontal);
+    expect(carried.layout?.xaxis).toBeUndefined();
+    expect(carried.layout?.yaxis?.showticklabels).toBe(false);
   });
 });

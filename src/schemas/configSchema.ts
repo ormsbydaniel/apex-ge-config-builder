@@ -103,6 +103,7 @@ const ChartAxisSchema = z.object({
   categoryorder: z.string().optional(),
   tickangle: z.number().optional(),
   showgrid: z.boolean().optional(),
+  showticklabels: z.boolean().optional(),
   range: z.array(z.any()).length(2).optional(),
 }).passthrough();
 

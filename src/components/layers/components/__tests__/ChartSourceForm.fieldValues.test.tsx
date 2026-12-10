@@ -124,6 +124,31 @@ describe('Field Values chart saving', () => {
     expect(saved.traces).toEqual([{ type: 'pie', y: 'value' }]);
   });
 
+  it('saves a manual category-axis label override', () => {
+    const onUpdateChart = vi.fn();
+    render(<ChartSourceForm
+      services={[]}
+      editingChart={{
+        chartType: 'xy',
+        x: 'field',
+        traces: [{ y: 'value', type: 'bar', textposition: 'outside', texttemplate: '%{label}: %{value}' }],
+        layout: { xaxis: { showticklabels: false, showgrid: true } },
+        sources: [{ type: 'inline', fields: ['Tree cover'] }],
+      }}
+      editingIndex={0}
+      onUpdateChart={onUpdateChart}
+      onAddChart={vi.fn()}
+      onCancel={vi.fn()}
+    />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Axes' }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole('switch', { name: 'Show category axis labels' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update Chart' }));
+
+    const saved = onUpdateChart.mock.calls[0][0] as ChartConfig;
+    expect(saved.layout?.xaxis).toEqual({ showgrid: true });
+  });
+
   it('saves bar data labels chosen in the Axes tab', () => {
     const onUpdateChart = vi.fn();
     render(<ChartSourceForm

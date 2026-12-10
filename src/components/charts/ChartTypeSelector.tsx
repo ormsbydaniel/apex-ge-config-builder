@@ -5,6 +5,7 @@ import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/comp
 import { LineChart, AreaChart, BarChart3, PieChart } from 'lucide-react';
 import { hexToRgba, extractHexColor } from '@/utils/colorPalettes';
 import { fieldValuesChartType, convertFieldValuesType, type FieldValuesChartType } from '@/utils/charts/pieStyle';
+import { carryCategoryAxisLabels } from '@/utils/charts/barStyle';
 
 type ChartDisplayType = 'line' | 'area' | 'bar' | 'bar-horizontal' | 'histogram' | 'pie';
 
@@ -236,5 +237,5 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
     };
   }
 
-  return updatedConfig;
+  return carryCategoryAxisLabels(config, updatedConfig);
 }

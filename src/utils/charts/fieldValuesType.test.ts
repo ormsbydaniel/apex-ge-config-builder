@@ -10,6 +10,19 @@ describe('Field Values chart types', () => {
     expect(c.x).toBe('field');
     expect(cleanFieldValuesTrace(c.traces[0])).toMatchObject({ type: 'bar', orientation: 'h', y: 'value' });
   });
+  it('moves hidden category labels when Field Values bars change orientation', () => {
+    const vertical = {
+      chartType: 'xy', x: 'field',
+      traces: [{ y: 'value', type: 'bar', textposition: 'outside', texttemplate: '%{label}: %{value}' }],
+      layout: { xaxis: { showticklabels: false, showgrid: true } },
+    } as any;
+    const horizontal = convertFieldValuesType(vertical, 'bar-horizontal');
+    expect(horizontal.layout.yaxis.showticklabels).toBe(false);
+    expect(horizontal.layout.xaxis).toEqual({ showgrid: true });
+    const back = convertFieldValuesType(horizontal, 'bar');
+    expect(back.layout.xaxis.showticklabels).toBe(false);
+    expect(back.layout.yaxis).toBeUndefined();
+  });
   it('carries custom colours to marker.color on bars and back', () => {
     const bar = convertFieldValuesType(pie, 'bar');
     expect(bar.traces[0].marker.color).toEqual(['#111111', '#222222']);

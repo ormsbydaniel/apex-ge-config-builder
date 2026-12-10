@@ -126,6 +126,7 @@ export interface ChartAxis {
   categoryorder?: string;
   tickangle?: number;
   showgrid?: boolean;
+  showticklabels?: boolean;
   range?: any[];  // Use any[] for flexibility with Zod passthrough
   [key: string]: unknown;
 }

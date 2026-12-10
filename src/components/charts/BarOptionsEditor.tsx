@@ -8,7 +8,9 @@ import {
   getBarLabelContent,
   getBarLabelPosition,
   getBarLabelsEnabled,
+  getCategoryAxisLabelsVisible,
   setBarLabels,
+  setCategoryAxisLabelsVisible,
   type BarLabelContent,
   type BarLabelPosition,
 } from '@/utils/charts/barStyle';
@@ -59,6 +61,14 @@ export function BarOptionsEditor({ config, onChange }: BarOptionsEditorProps) {
                 <SelectItem value="category-value">Category + Value</SelectItem>
               </SelectContent>
             </Select>
+          </div>
+          <div className={row}>
+            <Label htmlFor="bar-show-category-axis-labels" className="text-xs">Show category axis labels</Label>
+            <Switch
+              id="bar-show-category-axis-labels"
+              checked={getCategoryAxisLabelsVisible(config)}
+              onCheckedChange={visible => onChange(setCategoryAxisLabelsVisible(config, visible))}
+            />
           </div>
           <div className={row}>
             <Label className="text-xs" title="Auto chooses inside or outside depending on the available space.">Label position</Label>

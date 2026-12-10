@@ -22,6 +22,7 @@ describe('bar chart styling configuration', () => {
         barmode: 'stack',
         bargap: 0.25,
         bargroupgap: 0.1,
+        yaxis: { showticklabels: false },
       },
       sources: [{ type: 'externalURL', url: 'https://example.com/data.csv', format: 'csv' }],
     };

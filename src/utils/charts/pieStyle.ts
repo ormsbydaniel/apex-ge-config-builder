@@ -1,6 +1,7 @@
 import type { Category } from '@/types/category';
-import type { ChartTrace } from '@/types/chart';
+import type { ChartConfig, ChartTrace } from '@/types/chart';
 import { TRACE_COLORS } from '@/utils/colorPalettes';
+import { carryCategoryAxisLabels } from '@/utils/charts/barStyle';
 
 /**
  * Slice colours from layer categories, matched to field names by label
@@ -116,7 +117,8 @@ export function convertFieldValuesType<C extends { chartType?: string; traces?: 
   t.marker = Object.keys(marker).length ? marker : undefined;
   if (!t.marker) delete t.marker;
   t.y = 'value';
-  return { ...config, chartType: type === 'pie' ? 'pie' : 'xy', x: 'field', traces: [t, ...(config.traces || []).slice(1)] } as C;
+  const next = { ...config, chartType: type === 'pie' ? 'pie' : 'xy', x: 'field', traces: [t, ...(config.traces || []).slice(1)] } as C;
+  return carryCategoryAxisLabels(config as ChartConfig, next as ChartConfig) as C;
 }
 
 /** Trace as saved for a Field Values chart: keys belonging to the other chart type are dropped. */

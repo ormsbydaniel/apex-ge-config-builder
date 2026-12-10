@@ -27,6 +27,24 @@ describe('compact bar chart controls', () => {
     expect(updated.layout?.barmode).toBe('group');
   });
 
+  it('moves hidden category labels to the Y axis when bars become horizontal', () => {
+    const onChange = vi.fn();
+    render(<ChartTypeSelector
+      config={{
+        ...verticalBarConfig,
+        traces: [{ y: 'value', type: 'bar', bar: { orientation: 'v' }, textposition: 'outside', texttemplate: '%{label}' }],
+        layout: { xaxis: { showticklabels: false, showgrid: true } },
+      }}
+      onChange={onChange}
+    />);
+
+    fireEvent.click(screen.getByRole('radio', { name: 'Horizontal Bar Chart' }));
+
+    const updated = onChange.mock.calls[0][0] as ChartConfig;
+    expect(updated.layout?.yaxis?.showticklabels).toBe(false);
+    expect(updated.layout?.xaxis).toEqual({ showgrid: true });
+  });
+
   it('keeps arrangement compact and hides spacing until requested', () => {
     const onChange = vi.fn();
     render(<BarLayoutControls config={verticalBarConfig} onChange={onChange} />);
