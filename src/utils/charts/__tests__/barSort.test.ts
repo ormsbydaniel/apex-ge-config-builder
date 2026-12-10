@@ -21,4 +21,8 @@ describe('sort by largest', () => {
     expect(c.layout?.yaxis).toBeUndefined();
     expect(isSortedByLargest(c)).toBe(false);
   });
+  it('treats CSV horizontal bars (bar.orientation) as horizontal', () => {
+    const csv: any = { traces: [{ type: 'bar', y: 'count', bar: { orientation: 'h' } }] };
+    expect(setSortByLargest(csv, true).layout?.yaxis?.categoryorder).toBe('total ascending');
+  });
 });

@@ -1,7 +1,15 @@
 import type { ChartConfig } from '@/types/chart';
 
-/** Field Values bars: category axis is x (vertical) or y (horizontal, largest at top). */
-const isHorizontal = (c: ChartConfig) => (c.traces?.[0] as any)?.orientation === 'h';
+/** Category axis is x (vertical) or y (horizontal, largest at top). Field Values save `orientation`, CSV bars `bar.orientation`. */
+const isHorizontal = (c: ChartConfig) => {
+  const t = c.traces?.[0] as any;
+  return t?.orientation === 'h' || t?.bar?.orientation === 'h';
+};
+
+/** True when the chart draws bars (any source), so "Sort by largest" applies. */
+export function isBarChart(c: ChartConfig): boolean {
+  return (c as any).chartType === 'bar' || (c.traces || []).some((t: any) => t?.type === 'bar');
+}
 
 export function isSortedByLargest(c: ChartConfig): boolean {
   const axis = isHorizontal(c) ? c.layout?.yaxis : c.layout?.xaxis;
