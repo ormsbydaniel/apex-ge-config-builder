@@ -9,6 +9,8 @@ describe('bar chart styling configuration', () => {
       traces: [{
         y: 'value',
         type: 'bar',
+        textposition: 'outside',
+        texttemplate: '%{label}: %{value}',
         marker: {
           color: '#ef4444',
           opacity: 0.65,

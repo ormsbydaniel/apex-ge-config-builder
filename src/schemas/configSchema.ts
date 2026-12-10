@@ -75,6 +75,8 @@ const ChartTraceSchema = z.object({
   expression: z.string().optional(),
   connectgaps: z.boolean().optional(),
   error_y: ErrorBarSchema.optional(), // Plotly error bars; array/arrayminus name CSV columns
+  textposition: z.enum(['inside', 'outside', 'auto', 'none']).optional(),
+  texttemplate: z.string().optional(),
 }).passthrough();
 
 // Chart font schema

@@ -123,4 +123,33 @@ describe('Field Values chart saving', () => {
     const saved = onUpdateChart.mock.calls[0][0] as ChartConfig;
     expect(saved.traces).toEqual([{ type: 'pie', y: 'value' }]);
   });
+
+  it('saves bar data labels chosen in the Axes tab', () => {
+    const onUpdateChart = vi.fn();
+    render(<ChartSourceForm
+      services={[]}
+      editingChart={{
+        chartType: 'xy',
+        x: 'field',
+        traces: [{ y: 'value', type: 'bar' }],
+        sources: [{ type: 'inline', fields: ['Tree cover'] }],
+      }}
+      editingIndex={0}
+      onUpdateChart={onUpdateChart}
+      onAddChart={vi.fn()}
+      onCancel={vi.fn()}
+    />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Axes' }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole('switch', { name: 'Show data labels' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Update Chart' }));
+
+    const saved = onUpdateChart.mock.calls[0][0] as ChartConfig;
+    expect(saved.traces?.[0]).toMatchObject({
+      type: 'bar',
+      y: 'value',
+      textposition: 'outside',
+      texttemplate: '%{value}',
+    });
+  });
 });

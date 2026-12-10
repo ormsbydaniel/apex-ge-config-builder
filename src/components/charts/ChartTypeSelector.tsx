@@ -178,6 +178,8 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
         updatedTrace.mode = 'lines';
         updatedTrace.fill = 'none';
         delete updatedTrace.fillcolor;
+        delete updatedTrace.textposition;
+        delete updatedTrace.texttemplate;
         break;
 
       case 'area':
@@ -185,6 +187,8 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
         updatedTrace.mode = 'lines';
         updatedTrace.fill = 'tozeroy';
         updatedTrace.fillcolor = hexToRgba(lineColor, 0.3);
+        delete updatedTrace.textposition;
+        delete updatedTrace.texttemplate;
         break;
 
       case 'bar':
@@ -209,6 +213,8 @@ function convertChartType(config: ChartConfig, newType: ChartDisplayType): Chart
         delete updatedTrace.mode;
         delete updatedTrace.fill;
         delete updatedTrace.fillcolor;
+        delete updatedTrace.textposition;
+        delete updatedTrace.texttemplate;
         break;
     }
 

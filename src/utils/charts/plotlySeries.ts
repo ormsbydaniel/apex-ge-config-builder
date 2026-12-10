@@ -39,6 +39,8 @@ export function buildSeriesTrace(trace: ChartTrace, index: number, xData: PlotDa
   if (trace.type === 'bar') {
     if (trace.bar?.orientation) plotTrace.orientation = trace.bar.orientation;
     if (trace.bar?.width !== undefined) plotTrace.width = trace.bar.width;
+    if (trace.textposition) plotTrace.textposition = trace.textposition;
+    if (trace.texttemplate) plotTrace.texttemplate = trace.texttemplate;
   }
 
   return plotTrace;

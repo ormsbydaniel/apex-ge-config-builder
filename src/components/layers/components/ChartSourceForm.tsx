@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
-import { isBarChart, isSortedByLargest, setSortByLargest } from '@/utils/charts/barSort';
+import { isBarChart } from '@/utils/charts/barSort';
 import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft, Trash2 } from 'lucide-react';
 import { Service, LayerInfo } from '@/types/config';
 import { DataSourceItem } from '@/types/dataSource';
@@ -39,6 +39,7 @@ import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
 import { ChartSettingsPanel } from '@/components/charts/ChartSettingsPanel';
 import { BarLayoutControls } from '@/components/charts/BarLayoutControls';
+import { BarOptionsEditor } from '@/components/charts/BarOptionsEditor';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { fetchAndParseCSV } from '@/utils/csvParser';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
@@ -1581,15 +1582,8 @@ export function ChartSourceForm({
                       />
                     ) : (
                       <div className="space-y-3">
-                        {(isFieldValuesMode || isBarChart(chartConfig)) && (
-                          <div className="flex items-center justify-between gap-3">
-                            <Label htmlFor="fv-sort-largest" className="text-xs">Sort by largest</Label>
-                            <Switch
-                              id="fv-sort-largest"
-                              checked={isSortedByLargest(chartConfig)}
-                              onCheckedChange={on => setChartConfig(setSortByLargest(chartConfig, on))}
-                            />
-                          </div>
+                        {isBarChart(chartConfig) && (
+                          <BarOptionsEditor config={chartConfig} onChange={setChartConfig} />
                         )}
                         <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
                       </div>

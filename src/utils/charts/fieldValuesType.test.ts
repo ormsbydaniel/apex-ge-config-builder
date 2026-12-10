@@ -16,10 +16,17 @@ describe('Field Values chart types', () => {
     expect(effectiveSliceColors(bar.traces[0], ['a', 'b'])).toEqual(['#111111', '#222222']);
     expect(convertFieldValuesType(bar, 'pie').traces[0].marker.colors).toEqual(['#111111', '#222222']);
   });
-  it('saving drops the other type\'s settings', () => {
-    const bar = cleanFieldValuesTrace(convertFieldValuesType(pie, 'bar').traces[0]);
+  it('saving drops the other type\'s settings but shares label positioning', () => {
+    const converted = convertFieldValuesType(pie, 'bar');
+    converted.traces[0].textposition = 'inside';
+    converted.traces[0].texttemplate = '%{label}: %{value}';
+    const bar = cleanFieldValuesTrace(converted.traces[0]);
     expect(bar.hole).toBeUndefined();
-    const back = cleanFieldValuesTrace({ ...convertFieldValuesType(pie, 'bar-horizontal').traces[0], type: 'pie' });
+    expect(bar.textposition).toBe('inside');
+    expect(bar.texttemplate).toBe('%{label}: %{value}');
+    const back = cleanFieldValuesTrace({ ...bar, type: 'pie' });
     expect(back.orientation).toBeUndefined();
+    expect(back.textposition).toBe('inside');
+    expect(back.texttemplate).toBeUndefined();
   });
 });

@@ -37,6 +37,19 @@ describe('shared bar series rendering', () => {
     expect(result.y).toEqual(['A', 'B']);
   });
 
+  it('passes native data-label settings through without changing them for horizontal bars', () => {
+    const labelled = { ...barTrace, textposition: 'outside' as const, texttemplate: '%{label}: %{value}' };
+    expect(buildSeriesTrace(labelled, 0, ['A'], [10])).toMatchObject({
+      textposition: 'outside',
+      texttemplate: '%{label}: %{value}',
+    });
+    expect(buildSeriesTrace({ ...labelled, bar: { orientation: 'h' } }, 0, ['A'], [10])).toMatchObject({
+      orientation: 'h',
+      textposition: 'outside',
+      texttemplate: '%{label}: %{value}',
+    });
+  });
+
   it('passes grouped/stacked layout and both spacing values to Plotly', () => {
     const layout: Record<string, unknown> = {};
     applyBarLayout(layout, { barmode: 'stack', bargap: 0.25, bargroupgap: 0.1 });

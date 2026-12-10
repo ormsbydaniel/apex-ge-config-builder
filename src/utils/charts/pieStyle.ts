@@ -81,7 +81,7 @@ export function resetSliceColor(trace: PieTraceStyle | undefined, fields: string
 
 export type FieldValuesChartType = 'pie' | 'bar' | 'bar-horizontal';
 
-const PIE_ONLY_KEYS = ['hole', 'textinfo', 'textposition', 'sort'] as const;
+const PIE_ONLY_KEYS = ['hole', 'textinfo', 'sort'] as const;
 
 /** Marker key that holds per-field colours: `colors` on pie traces, a `color` array on bar traces. */
 export function sliceColorKey(trace: PieTraceStyle | undefined): 'colors' | 'color' {
@@ -106,6 +106,7 @@ export function convertFieldValuesType<C extends { chartType?: string; traces?: 
   delete t.bar;
   if (type === 'pie') {
     t.type = 'pie';
+    delete t.texttemplate;
     if (own) marker.colors = own;
   } else {
     t.type = 'bar';
@@ -122,6 +123,6 @@ export function convertFieldValuesType<C extends { chartType?: string; traces?: 
 export function cleanFieldValuesTrace(trace: any): any {
   const t = { ...trace, y: 'value' };
   if (t.type === 'bar') PIE_ONLY_KEYS.forEach(k => delete t[k]);
-  else { delete t.orientation; delete t.bar; }
+  else { delete t.orientation; delete t.bar; delete t.texttemplate; }
   return t;
 }

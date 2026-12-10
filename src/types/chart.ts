@@ -93,6 +93,9 @@ export interface ChartTrace {
   connectgaps?: boolean;
   /** Plotly-style error bars; `array`/`arrayminus` name CSV columns */
   error_y?: ErrorBarConfig;
+  /** Native Plotly data-label placement and template (used by bar and pie traces). */
+  textposition?: 'inside' | 'outside' | 'auto' | 'none';
+  texttemplate?: string;
   [key: string]: unknown;
 }
 
