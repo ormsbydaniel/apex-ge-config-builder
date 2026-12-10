@@ -33,7 +33,9 @@ export async function fetchAndParseCSV(url: string): Promise<ParsedCSVData> {
  */
 export function parseCSV(text: string): ParsedCSVData {
   try {
-    const lines = text.trim().split('\n');
+    // Normalise line endings first: some CSV files use bare carriage returns
+    // (classic Mac style) which would otherwise be read as one long header line.
+    const lines = text.replace(/\r\n?/g, '\n').trim().split('\n');
     if (lines.length === 0) {
       return { columns: [], data: [] };
     }

@@ -44,6 +44,7 @@ interface DataSourceDisplayProps {
   onUpdateMeta?: (updates: Partial<DataSourceMeta>) => void;
   onUpdateLayout?: (updates: Partial<DataSourceLayout>) => void;
   onUpdateDataBands?: (dataIndex: number, bands: number[], applyToAll: boolean) => void;
+  onUpdateDataBandNames?: (dataIndex: number, names: string[] | undefined, applyToAll: boolean) => void;
   showStatsLevelForData?: boolean;
 }
 
@@ -61,6 +62,7 @@ const DataSourceDisplay = ({
   onUpdateMeta,
   onUpdateLayout,
   onUpdateDataBands,
+  onUpdateDataBandNames,
   showStatsLevelForData = false
 }: DataSourceDisplayProps) => {
   const [currentPage, setCurrentPage] = useState(0);
@@ -195,6 +197,7 @@ const DataSourceDisplay = ({
                 onUpdateMeta={onUpdateMeta}
                 onUpdateLayout={onUpdateLayout}
                 onUpdateBands={(bands, applyToAll) => onUpdateDataBands?.(absoluteIndex, bands, applyToAll)}
+                onUpdateBandNames={(names, applyToAll) => onUpdateDataBandNames?.(absoluteIndex, names, applyToAll)}
                 cogCount={cogCount}
               />;
             })}

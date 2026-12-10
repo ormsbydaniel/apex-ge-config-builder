@@ -1,3 +1,4 @@
+import { TRACE_COLORS } from '@/utils/colorPalettes';
 import React from 'react';
 import { ChartTrace } from '@/types/chart';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
 import { Trash2, Undo2, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { extractHexColor, extractOpacity, hexToRgba } from '@/utils/colorPalettes';
+import { BarTraceEditor } from './BarTraceEditor';
 
 interface TraceEditorProps {
   trace: ChartTrace;
@@ -18,16 +20,21 @@ interface TraceEditorProps {
   onUpdate: (trace: ChartTrace) => void;
   onRemove: () => void;
   hideYColumn?: boolean;
+  /** Hide the legend toggle (legend visibility is set in the Legend tab). */
+  hideLegendToggle?: boolean;
+  /** Hide the whole header row, including the remove button (parent supplies both). */
+  hideRemoveButton?: boolean;
 }
 
-export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn }: TraceEditorProps) {
+export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hideYColumn, hideLegendToggle, hideRemoveButton }: TraceEditorProps) {
   const hasLines = trace.mode?.includes('lines') ?? true;
   const hasMarkers = trace.mode?.includes('markers') ?? false;
   const hasFill = trace.fill && trace.fill !== 'none';
 
-  const lineColor = extractHexColor(trace.line?.color, '#2563eb');
-  const markerColor = extractHexColor(trace.marker?.color, '#2563eb');
-  const fillColor = extractHexColor(trace.fillcolor, '#2563eb');
+  const defaultColor = TRACE_COLORS[(traceIndex ?? 0) % TRACE_COLORS.length];
+  const lineColor = extractHexColor(trace.line?.color, extractHexColor(trace.marker?.color, defaultColor));
+  const markerColor = extractHexColor(trace.marker?.color, lineColor);
+  const fillColor = extractHexColor(trace.fillcolor, lineColor);
   const fillOpacity = extractOpacity(trace.fillcolor, 0.3);
 
   const updateMode = (lines: boolean, markers: boolean) => {
@@ -75,14 +82,16 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
   const isFillModified = fillColor !== '#2563eb' || fillOpacity !== 0.3;
 
   return (
-    <div className="space-y-4 p-4 border-l">
+    <div className={`space-y-4 border-l ${hideRemoveButton ? 'px-4 pb-4 pt-1' : 'p-4'}`}>
       {/* Header */}
+      {!hideRemoveButton && (
       <div className="flex items-center justify-between">
-        <div className="font-bold text-sm">Styling settings for "{trace.name || trace.y || `Trace ${traceIndex + 1}`}" data</div>
+        {hideLegendToggle ? <span /> : <div className="font-bold text-sm">Styling settings for "{trace.name || trace.y || `Trace ${traceIndex + 1}`}" data</div>}
         <Button variant="ghost" size="sm" onClick={onRemove} className="text-destructive h-8 px-2">
           <Trash2 className="h-4 w-4" />
         </Button>
       </div>
+      )}
 
       {/* Y Column and Legend */}
       <div className={`grid ${hideYColumn ? 'grid-cols-[auto_1fr]' : 'grid-cols-[1fr_auto_1fr]'} gap-2 items-center`}>
@@ -102,16 +111,16 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
           </div>
         )}
 
-        <div className="flex items-center gap-1 pt-4">
+        {!hideLegendToggle && <div className="flex items-center gap-1 pt-4">
           <Switch
             checked={trace.showlegend !== false}
             onCheckedChange={(showlegend) => onUpdate({ ...trace, showlegend })}
             className="scale-75"
           />
           <span className="text-xs text-muted-foreground">Legend</span>
-        </div>
+        </div>}
 
-        {trace.showlegend !== false && (
+        {(hideLegendToggle || trace.showlegend !== false) && (
           <div>
             <Label className="text-xs">Label</Label>
             <Input
@@ -123,7 +132,10 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
         )}
       </div>
 
-      {/* Style Section - Three Columns */}
+      {/* Bars have their own relevant controls instead of line/marker/fill settings. */}
+      {trace.type === 'bar' ? (
+        <BarTraceEditor trace={trace} onUpdate={onUpdate} />
+      ) : (
       <TooltipProvider>
         <div className="grid grid-cols-3 gap-4">
           {/* Lines Column */}
@@ -396,6 +408,7 @@ export function TraceEditor({ trace, traceIndex, columns, onUpdate, onRemove, hi
           </div>
         </div>
       </TooltipProvider>
+      )}
     </div>
   );
 }

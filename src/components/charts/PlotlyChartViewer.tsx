@@ -1,7 +1,19 @@
+import { pieTraceProps, effectiveSliceColors } from '@/utils/charts/pieStyle';
+import type { Category } from '@/types/category';
+import { sortRowsByX } from '@/utils/charts/csvRows';
+import { toPlotlyErrorBar } from '@/utils/charts/errorBars';
 import React, { useMemo } from 'react';
-import Plot from 'react-plotly.js';
+import PlotImport from 'react-plotly.js';
+
+// react-plotly.js is CommonJS; depending on bundler interop it can arrive wrapped in { default }.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const Plot = ((PlotImport as any)?.default ?? PlotImport) as typeof PlotImport;
 import { ChartConfig } from '@/types/chart';
 import { ParsedCSVData } from '@/utils/csvParser';
+import { applyBarLayout, buildSeriesTrace } from '@/utils/charts/plotlySeries';
+import { timeSeriesTraceValues } from '@/utils/charts/timeSeriesSample';
+import { evaluateExpressionColumn, evaluateSpectralExpression } from '@/utils/charts/expression';
+import { applyTraceFilter, pinFilterBuckets } from '@/utils/charts/traceFilter';
 
 /**
  * Convert date string from DD-MM-YYYY format to YYYY-MM-DD (ISO format)
@@ -24,14 +36,22 @@ interface PlotlyChartViewerProps {
   sampleData?: number[];
   /** Optional X labels (dates) for pixelTimeSeries preview */
   sampleXLabels?: string[];
+  /** Optional per-date band values for pixelTimeSeries preview (aligned with sampleXLabels) */
+  sampleSeries?: (number[] | null)[];
+  /** Band names of the sampled COGs, so band and expression traces resolve names. */
+  sampleBandNames?: string[];
+  /** Layer categories; their colours take precedence for inline pie slices, as in the Explorer. */
+  categories?: Category[];
+  /** Real values for inline (Field Values) fields, sampled from one feature; in memory only. */
+  inlineValues?: number[];
 }
 
-export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels }: PlotlyChartViewerProps) {
+export function PlotlyChartViewer({ config, data, height = 400, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, inlineValues }: PlotlyChartViewerProps) {
   const isPixelValues = config.sources?.[0]?.type === 'pixelValues';
   const isPixelTimeSeries = config.sources?.[0]?.type === 'pixelTimeSeries';
   const isInline = config.sources?.[0]?.type === 'inline';
 
-  const { plotData, layout, isValid, message } = useMemo(() => {
+  const preview = useMemo(() => {
     // Inline (Field Values): synthesize data from sources[0].fields
     let workingData: ParsedCSVData = data;
     if (isInline) {
@@ -44,19 +64,15 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       const isPie = firstTrace?.type === 'pie' || config.chartType === 'pie';
 
       // Placeholder values — equal weighting until real GeoJSON wiring lands
-      const placeholderValues = fields.map(() => 1);
+      const placeholderValues = inlineValues && inlineValues.length === fields.length ? inlineValues : fields.map(() => 1);
 
       if (isPie) {
         const trace: any = {
           type: 'pie',
           labels: fields,
           values: placeholderValues,
-          hole: (config.layout as any)?.hole ?? config.pie?.hole ?? 0,
-          textinfo: config.pie?.textinfo || 'percent',
+          ...pieTraceProps(firstTrace as any, fields, categories),
         };
-        if (config.pie?.colors) {
-          trace.marker = { colors: config.pie.colors };
-        }
 
         const pieLayout: any = {
           height: config.layout?.height || height,
@@ -66,6 +82,25 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
         if (config.layout?.legend) pieLayout.legend = config.layout.legend;
 
         return { plotData: [trace], layout: pieLayout, isValid: true, message: '' };
+      }
+
+      if (firstTrace?.type === 'bar') {
+        const horizontal = (firstTrace as any).orientation === 'h';
+        const { marker: m, orientation: _o, bar: _b, y: _y, ...rest } = firstTrace as any;
+        const trace: any = {
+          ...rest,
+          type: 'bar',
+          ...(horizontal ? { orientation: 'h', x: placeholderValues, y: fields } : { x: fields, y: placeholderValues }),
+          marker: { ...(m || {}), color: effectiveSliceColors(firstTrace as any, fields, categories) },
+        };
+        const barLayout: any = {
+          height: config.layout?.height || height,
+          showlegend: false,
+          margin: { t: 20, r: 30, b: horizontal ? 50 : 90, l: horizontal ? 120 : 60 },
+          xaxis: { ...(horizontal ? {} : { tickangle: -45 }), ...(config.layout?.xaxis || {}) },
+          yaxis: { ...(config.layout?.yaxis || {}) },
+        };
+        return { plotData: [trace], layout: barLayout, isValid: true, message: '' };
       }
 
       // Non-pie inline — synthesize { field, value } rows and fall through to XY pipeline
@@ -84,36 +119,20 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       }
       const yValues = xLabels.map((_, i) => i + 1);
 
-      const plotTraces = (config.traces || []).map((trace, index) => {
-        const plotTrace: any = {
-          name: trace.name || `Trace ${index + 1}`,
-          type: trace.type || 'scatter',
-          x: xLabels,
-          y: yValues,
-          showlegend: trace.showlegend !== false,
-        };
-        if (trace.mode) plotTrace.mode = trace.mode;
-        if (trace.fill && trace.fill !== 'none') {
-          plotTrace.fill = trace.fill;
-          if (trace.fillcolor) plotTrace.fillcolor = trace.fillcolor;
-        }
-        if (trace.line) {
-          plotTrace.line = { color: trace.line.color, width: trace.line.width, dash: trace.line.dash, shape: trace.line.shape };
-        }
-        if (trace.marker) {
-          plotTrace.marker = { size: trace.marker.size, color: trace.marker.color, symbol: trace.marker.symbol };
-        }
-        return plotTrace;
-      });
+      const hasSamples = !!sampleSeries && sampleSeries.length === xLabels.length;
+      const plotTraces = (config.traces || []).map((trace, index) =>
+        buildSeriesTrace(trace, index, xLabels, hasSamples ? timeSeriesTraceValues(trace, sampleSeries!, sampleBandNames) : yValues)
+      );
 
       const chartLayout: any = {
         height: config.layout?.height || height,
         showlegend: config.layout?.showlegend !== false,
         margin: { t: 20, r: 30, b: 50, l: 60 },
-        xaxis: buildAxis(config.layout?.xaxis, 'Date'),
-        yaxis: buildAxis(config.layout?.yaxis, 'Value'),
+        xaxis: buildAxis(config.layout?.xaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Value' : 'Date'),
+        yaxis: buildAxis(config.layout?.yaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Date' : 'Value'),
       };
       if (config.layout?.legend) chartLayout.legend = config.layout.legend;
+      applyBarLayout(chartLayout, config.layout);
 
       return {
         plotData: plotTraces,
@@ -128,38 +147,23 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       const xLabels = config.x as string[];
       const yValues = sampleData || xLabels.map(() => 0);
 
-      const plotTraces = (config.traces || []).map((trace, index) => {
-        const plotTrace: any = {
-          name: trace.name || `Trace ${index + 1}`,
-          type: trace.type || 'scatter',
-          x: xLabels,
-          y: yValues,
-          showlegend: trace.showlegend !== false,
-        };
-
-        if (trace.mode) plotTrace.mode = trace.mode;
-        if (trace.fill && trace.fill !== 'none') {
-          plotTrace.fill = trace.fill;
-          if (trace.fillcolor) plotTrace.fillcolor = trace.fillcolor;
-        }
-        if (trace.line) {
-          plotTrace.line = { color: trace.line.color, width: trace.line.width, dash: trace.line.dash, shape: trace.line.shape };
-        }
-        if (trace.marker) {
-          plotTrace.marker = { size: trace.marker.size, color: trace.marker.color, symbol: trace.marker.symbol };
-        }
-        return plotTrace;
-      });
+      const plotTraces = (config.traces || []).map((trace, index) =>
+        buildSeriesTrace(trace, index, xLabels,
+          typeof trace.expression === 'string' && trace.expression.trim()
+            ? evaluateSpectralExpression(trace.expression, yValues)
+            : yValues)
+      );
 
       const chartLayout: any = {
         height: config.layout?.height || height,
         showlegend: config.layout?.showlegend !== false,
         margin: { t: 20, r: 30, b: 50, l: 60 },
-        xaxis: buildAxis(config.layout?.xaxis, 'Band'),
-        yaxis: buildAxis(config.layout?.yaxis, 'Value'),
+        xaxis: buildAxis(config.layout?.xaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Value' : 'Band'),
+        yaxis: buildAxis(config.layout?.yaxis, config.traces?.some(trace => trace.type === 'bar' && trace.bar?.orientation === 'h') ? 'Band' : 'Value'),
       };
 
       if (config.layout?.legend) chartLayout.legend = config.layout.legend;
+      applyBarLayout(chartLayout, config.layout);
 
       return {
         plotData: plotTraces,
@@ -167,6 +171,11 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
         isValid: plotTraces.length > 0,
         message: plotTraces.length === 0 ? 'Add at least one trace' : '',
       };
+    }
+
+    // sources[0].sortRows === 'x': sort rows by the X column before plotting
+    if (config.sources?.[0]?.sortRows === 'x' && typeof config.x === 'string' && workingData.data.length) {
+      workingData = { ...workingData, data: sortRowsByX(workingData.data as Record<string, unknown>[], config.x) } as ParsedCSVData;
     }
 
     // Check if we have valid configuration
@@ -188,13 +197,14 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
         type: 'pie',
         labels,
         values,
-        hole: pieConfig.hole || 0,
-        textinfo: pieConfig.textinfo || 'percent',
+        ...pieTraceProps({
+          ...pieConfig,
+          marker: {
+            ...(pieConfig.marker || {}),
+            ...(pieConfig.colors ? { colors: pieConfig.colors } : {}),
+          },
+        }, []),
       };
-
-      if (pieConfig.colors) {
-        trace.marker = { colors: pieConfig.colors };
-      }
 
       const pieLayout: any = {
         height: config.layout?.height || height,
@@ -252,43 +262,19 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
           plotTrace.marker = { color: trace.marker.color };
         }
       } else {
-        plotTrace.type = trace.type || 'scatter';
-        plotTrace.x = xData;
-        plotTrace.y = trace.y ? workingData.data.map(row => row[trace.y!]) : [];
-
-        if (trace.mode) {
-          plotTrace.mode = trace.mode;
+        const series: any = buildSeriesTrace(
+          trace,
+          index,
+          xData,
+          typeof trace.expression === 'string' && trace.expression.trim()
+            ? evaluateExpressionColumn(trace.expression, workingData.data as Record<string, unknown>[])
+            : trace.y ? workingData.data.map(row => row[trace.y!]) : []
+        );
+        const errorBar = toPlotlyErrorBar(trace, workingData.data as Record<string, unknown>[]);
+        if (errorBar) {
+          if (series.orientation === 'h') series.error_x = errorBar; else series.error_y = errorBar;
         }
-
-        if (trace.fill && trace.fill !== 'none') {
-          plotTrace.fill = trace.fill;
-          if (trace.fillcolor) {
-            plotTrace.fillcolor = trace.fillcolor;
-          }
-        }
-
-        if (trace.line) {
-          plotTrace.line = {
-            color: trace.line.color,
-            width: trace.line.width,
-            dash: trace.line.dash,
-            shape: trace.line.shape,
-          };
-        }
-
-        if (trace.marker) {
-          plotTrace.marker = {
-            size: trace.marker.size,
-            color: trace.marker.color,
-            symbol: trace.marker.symbol,
-          };
-        }
-
-        if (trace.bar && trace.type === 'bar') {
-          if (trace.bar.orientation) {
-            plotTrace.orientation = trace.bar.orientation;
-          }
-        }
+        return series;
       }
 
       return plotTrace;
@@ -301,9 +287,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
       margin: { t: 20, r: 30, b: 50, l: 60 },
     };
 
-    if (config.layout?.barmode) {
-      chartLayout.barmode = config.layout.barmode;
-    }
+    applyBarLayout(chartLayout, config.layout);
 
     if (config.layout?.legend) {
       chartLayout.legend = config.layout.legend;
@@ -311,16 +295,37 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
 
     // X-axis configuration
     const isHistogram = config.traces.some(t => t.type === 'histogram');
-    const xDefault = isHistogram
+    const hasHorizontalBars = config.traces.some(t => t.type === 'bar' && t.bar?.orientation === 'h');
+    const xDefault = isHistogram || hasHorizontalBars
       ? config.traces[0]?.y
       : (typeof config.x === 'string' ? config.x : undefined);
     chartLayout.xaxis = buildAxis(config.layout?.xaxis, xDefault);
 
     // Y-axis configuration
-    chartLayout.yaxis = buildAxis(config.layout?.yaxis, isHistogram ? 'Count' : undefined);
+    const yDefault = isHistogram
+      ? 'Count'
+      : hasHorizontalBars && typeof config.x === 'string' ? config.x : undefined;
+    chartLayout.yaxis = buildAxis(config.layout?.yaxis, yDefault);
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
-  }, [config, data, height, sampleData, sampleXLabels, isPixelValues, isPixelTimeSeries, isInline]);
+  }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, inlineValues, isPixelValues, isPixelTimeSeries, isInline]);
+
+  const { plotData, layout, isValid, message } = useMemo(() => {
+    const filtered = preview.plotData.map((trace, index) => {
+      const saved = config.traces?.[index];
+      return applyTraceFilter({ ...trace,
+        ...(saved?.hovertemplate !== undefined ? { hovertemplate: saved.hovertemplate } : {}),
+        ...(saved?.customdata !== undefined ? { customdata: saved.customdata } : {}),
+      }, saved?.filter, { pixel: isPixelValues || isPixelTimeSeries, categories, traceIndex: index });
+    });
+    const filteredLayout = { ...preview.layout };
+    pinFilterBuckets(filtered, filteredLayout);
+    const hasValues = filtered.some(trace => (trace.type === 'pie' ? trace.values : trace.type === 'histogram' ? trace.x : trace.y)?.length > 0);
+    return { ...preview, plotData: filtered, layout: filteredLayout,
+      isValid: preview.isValid && hasValues,
+      message: preview.isValid && !hasValues ? 'No values remain after filtering' : preview.message,
+    };
+  }, [preview, config.traces, isPixelValues, isPixelTimeSeries, categories]);
 
   if (!isValid) {
     return (

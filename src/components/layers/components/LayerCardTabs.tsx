@@ -13,6 +13,7 @@ interface LayerCardTabsProps {
   onUpdateMeta?: (updates: Partial<import('@/types/config').DataSourceMeta>) => void;
   onUpdateLayout?: (updates: Partial<import('@/types/config').DataSourceLayout>) => void;
   onUpdateDataBands?: (dataIndex: number, bands: number[], applyToAll: boolean) => void;
+  onUpdateDataBandNames?: (dataIndex: number, names: string[] | undefined, applyToAll: boolean) => void;
   onAddDataSource: (layerIndex: number, isAddingStatistics: boolean) => void;
   onRemoveDataSource: (layerIndex: number, dataIndex: number) => void;
   onEditDataSource: (layerIndex: number, dataIndex: number) => void;
@@ -31,6 +32,7 @@ interface LayerCardTabsProps {
   // Chart operations
   onAddChart: (layerIndex: number) => void;
   onRemoveChart: (layerIndex: number, chartIndex: number) => void;
+  onDuplicateChart?: (layerIndex: number, chartIndex: number) => void;
   onEditChart: (layerIndex: number, chartIndex: number) => void;
   onStartChartForm?: (layerIndex: number) => void;
   onEditChartSource?: (layerIndex: number, chartIndex: number) => void;
@@ -44,6 +46,7 @@ export function LayerCardTabs({
   onUpdateMeta,
   onUpdateLayout,
   onUpdateDataBands,
+  onUpdateDataBandNames,
   onAddDataSource,
   onRemoveDataSource,
   onEditDataSource,
@@ -61,6 +64,7 @@ export function LayerCardTabs({
   onMoveConstraintToBottom,
   onAddChart,
   onRemoveChart,
+  onDuplicateChart,
   onEditChart,
   onStartChartForm,
   onEditChartSource,
@@ -102,6 +106,7 @@ export function LayerCardTabs({
             onUpdateMeta={onUpdateMeta}
             onUpdateLayout={onUpdateLayout}
             onUpdateDataBands={onUpdateDataBands}
+            onUpdateDataBandNames={onUpdateDataBandNames}
           />
         </TabsContent>
 
@@ -138,6 +143,7 @@ export function LayerCardTabs({
             layerIndex={layerIndex}
             onAdd={onAddChart}
             onRemove={onRemoveChart}
+            onDuplicate={onDuplicateChart}
             onUpdate={onEditChart as any}
             onStartChartForm={onStartChartForm}
             onEditChartSource={onEditChart}

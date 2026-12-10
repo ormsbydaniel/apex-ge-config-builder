@@ -68,6 +68,7 @@ const SubInterfaceGroup = ({
     moveLayerToBottom,
     onAddChart,
     onRemoveChart,
+    onDuplicateChart,
     onUpdateChart,
     onStartChartForm,
     onEditChartSource
@@ -261,6 +262,7 @@ const SubInterfaceGroup = ({
                               onMoveConstraintToBottom={constraintIndex => onMoveConstraintToBottom(actualIndex, constraintIndex)}
                               onAddChart={() => onStartChartForm ? onStartChartForm(actualIndex) : onAddChart(actualIndex, { chartType: 'xy', sources: [] })}
                               onRemoveChart={chartIndex => onRemoveChart(actualIndex, chartIndex)}
+                              onDuplicateChart={onDuplicateChart ? chartIndex => onDuplicateChart(actualIndex, chartIndex) : undefined}
                               onEditChart={chartIndex => onEditChartSource ? onEditChartSource(actualIndex, chartIndex) : undefined}
                               isExpanded={expandedLayers.has(actualIndex)}
                               onToggle={() => onToggleLayer(actualIndex)}

@@ -34,6 +34,7 @@ interface SortableLayerCardProps {
   onMoveConstraintToBottom?: (constraintIndex: number) => void;
   onAddChart?: () => void;
   onRemoveChart?: (chartIndex: number) => void;
+  onDuplicateChart?: (chartIndex: number) => void;
   onEditChart?: (chartIndex: number) => void;
   isExpanded: boolean;
   onToggle: () => void;

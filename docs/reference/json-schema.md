@@ -526,9 +526,9 @@ Inline charts attached to a layer — see [Charts](../charts/index.md).
 | `chartType` | enum | no | `xy` or `pie`. |
 | `title` / `subtitle` | string | no | Headers. |
 | `x` | string or string[] | no | X-axis field(s). Omit for pie / pixel-value charts. |
-| `traces[]` | object | no | Plotly-style trace objects (`y`, `name`, `type`, `mode`, `fill`, `line`, `marker`, …). |
+| `traces[]` | object | no | Plotly-style trace objects (`y`, `name`, `type`, `mode`, `fill`, `line`, `marker`, …), with optional `filter` rules below. |
 | `layout` | object | no | Plotly layout (`height`, `legend`, `barmode`, `xaxis`, `yaxis`). |
-| `pie` | object | no | Pie-only options (`labels`, `values`, `hole`, `textinfo`, `colors`). |
+| `pie` | object | no | Pie-only options (`labels`, `values`, `hole`, `textinfo`, `textposition`, `sort`, `colors`, `marker`). |
 | `sources[]` | object | no | Where the data comes from: `{ type: 'externalURL'\|'lookupURL'\|'pixelValues'\|'pixelTimeSeries'\|'inline', url?, field?, fields?, format?, label?, bandIndex? }`. `bandIndex` (zero-based) applies to `pixelTimeSeries`. |
 
 Schema example (a line chart fed by a remote CSV):
@@ -553,6 +553,30 @@ Schema example (a line chart fed by a remote CSV):
     ]
   }
 ]
+```
+
+### Trace value filtering
+
+`traces[].filter` applies independently to each series, after resolving CSV rows, vector field values or sampled pixels. CSV pies retain presentation settings in `pie`, but store filtering on `traces[0]` with `type: "pie"`, `y` naming the values column and `x` naming the labels column.
+
+| Rule | Fields | Behaviour |
+|------|--------|-----------|
+| `exclude` | `values`: finite number or array | Drop exact matching values, e.g. `[0, -9999]`. Never groups. |
+| `below` | Exactly one of `value` or `percent` (0–100) | Match values strictly below the threshold. Percentages use the total remaining after exclusion, only when that total is positive. |
+| `maxItems` | `count`: positive integer | Keep the largest count of remaining original items; ties retain source order. |
+
+Rules run in the order **exclude → below → maxItems**. Without `groupAs`, matched items are dropped. On tabular charts only, `below` and `maxItems` may each supply a non-empty `groupAs` and optional `color`. Two or more matching items form a summed bucket; a single matching item is kept unchanged. Buckets are final, do not count towards `maxItems`, and appear last (below bucket before maxItems bucket). Sorting applies to the original categories, not the buckets. Hover shows bucket members largest-first; non-zero shares below 0.1% display as `< 0.1%`. Explicit hover templates are preserved.
+
+Grouped colours use the explicit rule colour first, a matching layer category next, then `#bdbdbd`. Per-item colours remain aligned after filtering. Pixel Values and Pixel Time Series support dropping only: grouping labels and colours are ignored in the preview and are not offered in the editor. Filtering adds no sample reads.
+
+Pie charts always omit non-finite and non-positive values, even without a filter. Other charts are unchanged without a filter, and omit non-finite values when filtering is enabled. Percentage thresholds assume non-negative part-to-whole data; for mixed or negative values, use a value threshold or exclusion instead.
+
+```json
+"filter": {
+  "exclude": { "values": [0, -9999] },
+  "below": { "percent": 2, "groupAs": "Minor", "color": "#d9d9d9" },
+  "maxItems": { "count": 8, "groupAs": "Other", "color": "#bdbdbd" }
+}
 ```
 
 ## `mapConstraints`

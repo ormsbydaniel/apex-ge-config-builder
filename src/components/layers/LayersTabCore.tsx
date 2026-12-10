@@ -3,6 +3,7 @@ import React from 'react';
 import { DataSource, LayerType, Service } from '@/types/config';
 import LayerFormHandler from './LayerFormHandler';
 import LayersMainContent from './LayersMainContent';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 
 interface LayersTabCoreProps {
   config: {
@@ -139,8 +140,12 @@ const LayersTabCore = ({
     setDefaultInterfaceGroup(undefined);
   };
 
-  // Show form if we're in form mode
-  if (showLayerForm || (layersLogic && layersLogic.showDataSourceForm) || (layersLogic && layersLogic.showConstraintForm) || (layersLogic && layersLogic.showChartForm)) {
+  const chartFormOnly = !!layersLogic?.showChartForm && !showLayerForm && !layersLogic?.showDataSourceForm && !layersLogic?.showConstraintForm;
+  const chartDirtyRef = React.useRef(false);
+  React.useEffect(() => { if (chartFormOnly) chartDirtyRef.current = false; }, [chartFormOnly]);
+
+  // Show form if we're in form mode (charts open in a pop-up instead, see below)
+  if (!chartFormOnly && (showLayerForm || (layersLogic && layersLogic.showDataSourceForm) || (layersLogic && layersLogic.showConstraintForm) || (layersLogic && layersLogic.showChartForm))) {
     return (
       <LayerFormHandler
         showLayerForm={showLayerForm}
@@ -182,8 +187,65 @@ const LayersTabCore = ({
     );
   }
 
+  const handleChartDialogOpenChange = (open: boolean) => {
+    if (open) return;
+    if (chartDirtyRef.current && !window.confirm('Discard your unsaved chart changes?')) return;
+    layersLogic?.handleCancelChart?.();
+  };
+
   // Show main content
   return (
+    <>
+    {chartFormOnly && (
+      <Dialog open onOpenChange={handleChartDialogOpenChange}>
+        <DialogContent
+          className="max-w-[min(1200px,95vw)] w-[95vw] max-h-[90vh] overflow-y-auto p-0"
+          onInteractOutside={(e) => e.preventDefault()}
+          onChangeCapture={() => { chartDirtyRef.current = true; }}
+          onInputCapture={() => { chartDirtyRef.current = true; }}
+        >
+          <DialogTitle className="sr-only">Chart editor</DialogTitle>
+          <DialogDescription className="sr-only">Configure the data source and chart settings.</DialogDescription>
+          <LayerFormHandler
+            showLayerForm={showLayerForm}
+            showDataSourceForm={layersLogic?.showDataSourceForm || false}
+            showConstraintForm={layersLogic?.showConstraintForm || false}
+            showChartForm={layersLogic?.showChartForm || false}
+            selectedLayerType={selectedLayerType}
+            selectedLayerIndex={layersLogic?.selectedLayerIndex ?? null}
+            interfaceGroups={config.interfaceGroups}
+            services={config.services}
+            editingLayerIndex={editingLayerIndex}
+            config={config}
+            defaultInterfaceGroup={defaultInterfaceGroup}
+            defaultSubinterfaceGroup={defaultSubinterfaceGroup}
+            isAddingStatistics={layersLogic?.isAddingStatistics || false}
+            isAddingConstraint={layersLogic?.isAddingConstraint || false}
+            editingConstraintIndex={layersLogic?.editingConstraintIndex ?? null}
+            editingConstraintLayerIndex={layersLogic?.editingConstraintLayerIndex ?? null}
+            editingDataSourceIndex={layersLogic?.editingDataSourceIndex ?? null}
+            editingDataSourceLayerIndex={layersLogic?.editingDataSourceLayerIndex ?? null}
+            editingChartIndex={layersLogic?.editingChartIndex ?? null}
+            editingChartLayerIndex={layersLogic?.editingChartLayerIndex ?? null}
+            onSelectType={handleLayerTypeSelect}
+            onImportLayer={onImportLayer}
+            onLayerSaved={handleLayerSaved}
+            onLayerFormCancel={handleLayerFormCancel}
+            onDataSourceAdded={layersLogic?.handleDataSourceAdded || (() => {})}
+            onStatisticsLayerAdded={layersLogic?.handleStatisticsLayerAdded || (() => {})}
+            onConstraintSourceAdded={layersLogic?.handleConstraintSourceAdded || (() => {})}
+            onUpdateConstraintSource={layersLogic?.handleUpdateConstraintSource || (() => {})}
+            onUpdateDataSource={layersLogic?.handleUpdateDataSource || (() => {})}
+            onChartAdded={layersLogic?.handleChartAdded || (() => {})}
+            onUpdateChart={layersLogic?.handleUpdateChart || (() => {})}
+            onDataSourceCancel={layersLogic?.handleCancelDataSource || (() => {})}
+            onConstraintFormCancel={layersLogic?.handleCancelConstraint || (() => {})}
+            onChartFormCancel={layersLogic?.handleCancelChart || (() => {})}
+            onAddService={addService}
+          />
+        </DialogContent>
+      </Dialog>
+    )}
     <LayersMainContent
       addExclusivitySet={addExclusivitySet}
       removeExclusivitySet={removeExclusivitySet}
@@ -195,6 +257,7 @@ const LayersTabCore = ({
       onExpansionStateChange={onExpansionStateChange}
       navigationState={navigationState}
     />
+    </>
   );
 };
 

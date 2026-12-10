@@ -16,9 +16,15 @@ const ChartSourceSchema = z.object({
   url: z.string().optional(),
   field: z.string().optional(),
   fields: z.array(z.string()).optional(), // For 'inline' type — vector dataset properties to chart
-  bandIndex: z.number().int().nonnegative().optional(), // For 'pixelTimeSeries' — band sampled from each COG
+  bandIndex: z.number().int().nonnegative().optional(), // Deprecated: read on load and converted to trace `y`; never saved
   format: z.enum(['csv', 'json']).optional(),
   label: z.string().optional(),
+  nodata: z.number().optional(), // pixelTimeSeries sampling options
+  projection: z.string().optional(),
+  maxSamples: z.number().int().positive().optional(),
+  maxUnknownReads: z.number().int().positive().optional(),
+  maxSampleBytes: z.number().int().positive().optional(),
+  sortRows: z.literal('x').optional(), // CSV/vector: sort rows by the X column before plotting
 }).passthrough();
 
 // Chart trace line schema
@@ -29,12 +35,48 @@ const TraceLineSchema = z.object({
   shape: z.string().optional(),
 }).passthrough();
 
-// Chart trace marker schema
+// Chart trace marker schema (also stores bar fill, border, and opacity)
 const TraceMarkerSchema = z.object({
   size: z.number().optional(),
-  color: z.string().optional(),
+  color: z.union([z.string(), z.array(z.string())]).optional(),
   symbol: z.string().optional(),
+  opacity: z.number().min(0).max(1).optional(),
+  line: z.object({
+    color: z.string().optional(),
+    width: z.number().nonnegative().optional(),
+  }).passthrough().optional(),
 }).passthrough();
+
+// Plotly-style error bars (array/arrayminus are CSV column names)
+const ErrorBarSchema = z.object({
+  visible: z.boolean().optional(),
+  type: z.enum(['data', 'percent', 'constant', 'sqrt']).optional(),
+  symmetric: z.boolean().optional(),
+  array: z.union([z.string(), z.array(z.number())]).optional(),
+  arrayminus: z.union([z.string(), z.array(z.number())]).optional(),
+  value: z.number().optional(),
+  valueminus: z.number().optional(),
+  color: z.string().optional(),
+  thickness: z.number().nonnegative().optional(),
+  width: z.number().nonnegative().optional(),
+}).passthrough();
+
+const TraceFilterGroupSchema = {
+  groupAs: z.string().trim().min(1).optional(),
+  color: z.string().trim().min(1).optional(),
+};
+
+export const ChartTraceFilterSchema = z.object({
+  exclude: z.object({ values: z.union([z.number().finite(), z.array(z.number().finite())]) }).strict().optional(),
+  below: z.object({
+    value: z.number().finite().optional(),
+    percent: z.number().finite().min(0).max(100).optional(),
+    ...TraceFilterGroupSchema,
+  }).strict().refine(rule => (rule.value !== undefined) !== (rule.percent !== undefined), {
+    message: 'Choose exactly one threshold: value or percent',
+  }).optional(),
+  maxItems: z.object({ count: z.number().int().positive(), ...TraceFilterGroupSchema }).strict().optional(),
+}).strict();
 
 // Chart trace schema
 const ChartTraceSchema = z.object({
@@ -47,6 +89,12 @@ const ChartTraceSchema = z.object({
   line: TraceLineSchema.optional(),
   marker: TraceMarkerSchema.optional(),
   showlegend: z.boolean().optional(),
+  expression: z.string().optional(),
+  connectgaps: z.boolean().optional(),
+  error_y: ErrorBarSchema.optional(), // Plotly error bars; array/arrayminus name CSV columns
+  textposition: z.enum(['inside', 'outside', 'auto', 'none']).optional(),
+  texttemplate: z.string().optional(),
+  filter: ChartTraceFilterSchema.optional(),
 }).passthrough();
 
 // Chart font schema
@@ -70,8 +118,10 @@ const ChartAxisSchema = z.object({
   ticksuffix: z.string().optional(),
   tickprefix: z.string().optional(),
   type: z.enum(['date', 'linear', 'category', '-']).optional(),
+  categoryorder: z.string().optional(),
   tickangle: z.number().optional(),
   showgrid: z.boolean().optional(),
+  showticklabels: z.boolean().optional(),
   range: z.array(z.any()).length(2).optional(),
 }).passthrough();
 
@@ -90,6 +140,8 @@ const ChartLayoutSchema = z.object({
   showlegend: z.boolean().optional(),
   legend: ChartLegendSchema.optional(),
   barmode: z.enum(['group', 'stack', 'overlay', 'relative']).optional(),
+  bargap: z.number().min(0).max(1).optional(),
+  bargroupgap: z.number().min(0).max(1).optional(),
   xaxis: ChartAxisSchema.optional(),
   yaxis: ChartAxisSchema.optional(),
 }).passthrough();
@@ -100,7 +152,10 @@ const ChartPieSchema = z.object({
   values: z.string().optional(),  // Optional for flexibility
   hole: z.number().optional(),
   textinfo: z.string().optional(),
+  textposition: z.enum(['inside', 'outside', 'auto', 'none']).optional(),
+  sort: z.boolean().optional(),
   colors: z.array(z.string()).optional(),
+  marker: TraceMarkerSchema.optional(),
 }).passthrough();
 
 // Main chart config schema
@@ -221,6 +276,8 @@ export const DataSourceItemSchema = z.object({
   assetFormats: z.record(z.string(), z.enum(['cog', 'geojson', 'flatgeobuf', 'csv', 'xyz'])).optional(),
   // Band labels extracted from STAC eo:bands metadata (drives RGB composite recipes)
   bandLabels: z.array(z.string()).optional(),
+  // User-set band names in band order; take precedence over bandLabels (CHARTS.md)
+  bandNames: z.array(z.string()).optional(),
   computedComposite: z.object({
     recipe: z.literal('barren-soil'),
     bands: z.tuple([z.number().int().positive(), z.number().int().positive(), z.number().int().positive(), z.number().int().positive()]),

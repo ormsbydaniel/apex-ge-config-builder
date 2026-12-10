@@ -31,6 +31,7 @@ interface LayerCardProps {
   // Chart operations
   onAddChart?: () => void;
   onRemoveChart?: (chartIndex: number) => void;
+  onDuplicateChart?: (chartIndex: number) => void;
   onEditChart?: (chartIndex: number) => void;
   isExpanded: boolean;
   onToggle: () => void;
@@ -59,6 +60,7 @@ const LayerCard = ({
   onMoveConstraintToBottom,
   onAddChart,
   onRemoveChart,
+  onDuplicateChart,
   onEditChart,
   isExpanded, 
   onToggle 
@@ -137,6 +139,7 @@ const LayerCard = ({
               onMoveConstraintToBottom={onMoveConstraintToBottom}
               onAddChart={onAddChart}
               onRemoveChart={onRemoveChart}
+              onDuplicateChart={onDuplicateChart}
               onEditChart={onEditChart}
             />
           </CollapsibleContent>

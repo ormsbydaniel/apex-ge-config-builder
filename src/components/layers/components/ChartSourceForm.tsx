@@ -3,7 +3,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Save, X, Database, Globe, ChevronDown, ChevronRight } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
+import { isBarChart } from '@/utils/charts/barSort';
+import { Save, X, Database, Globe, ChevronDown, ChevronRight, ArrowLeft, Trash2 } from 'lucide-react';
 import { Service, LayerInfo } from '@/types/config';
 import { DataSourceItem } from '@/types/dataSource';
 import { ChartConfig, ChartSource, ChartTrace } from '@/types/chart';
@@ -12,18 +14,45 @@ import { useToast } from '@/hooks/use-toast';
 import { useConfig } from '@/contexts/ConfigContext';
 import { ServiceSelectionModal } from './ServiceSelectionModals';
 import { ServiceCardList } from './ServiceCardList';
+import { Dialog as ServicePickerDialog, DialogContent as ServicePickerContent, DialogHeader as ServicePickerHeader, DialogTitle as ServicePickerTitle, DialogDescription as ServicePickerDescription } from '@/components/ui/dialog';
+import { ExpressionsEditor } from '@/components/charts/ExpressionsEditor';
+import { bandAliases, canonicalizeBandExpression, SPECTRAL_EXPRESSION_PRESETS } from '@/utils/charts/expression';
+import { timeSeriesIndexPresets } from '@/utils/charts/bandPresets';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
 import { ChartTypeSelector } from '@/components/charts/ChartTypeSelector';
-import { QuickAddPanel } from '@/components/charts/QuickAddPanel';
+import { CsvColumnPicker } from '@/components/charts/CsvColumnPicker';
 import { TraceEditor } from '@/components/charts/TraceEditor';
+import { TraceStyleSelector } from '@/components/charts/TraceStyleSelector';
+import { ErrorBarsEditor } from '@/components/charts/ErrorBarsEditor';
+import { ErrorBarStyleEditor } from '@/components/charts/ErrorBarStyleEditor';
+import { SpectralSeriesToggle } from '@/components/charts/SpectralSeriesToggle';
+import { TimeSeriesBandList } from '@/components/charts/TimeSeriesBandList';
+import { bandExpressionName, bandExpressionRef } from '@/utils/charts/bandPresets';
+import { getBandNames } from '@/utils/charts/bandNames';
+import { assignBandRefs, normaliseBandRef, bandDisplayName, bandNumberOf } from '@/utils/charts/timeSeriesTraces';
 import { PieEditor } from '@/components/charts/PieEditor';
+import { PieStyleEditor } from '@/components/charts/PieStyleEditor';
+import { cleanFieldValuesTrace, matchCategoryColors } from '@/utils/charts/pieStyle';
+import type { Category } from '@/types/category';
 import { HistogramEditor } from '@/components/charts/HistogramEditor';
 import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
 import { ChartSettingsPanel } from '@/components/charts/ChartSettingsPanel';
+import { BarLayoutControls } from '@/components/charts/BarLayoutControls';
+import { BarOptionsEditor } from '@/components/charts/BarOptionsEditor';
+import { TraceFilterEditor } from '@/components/charts/TraceFilterEditor';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { fetchAndParseCSV } from '@/utils/csvParser';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
 import { resolveDataSourceInspectionAccess } from '@/utils/stacAssetFormat';
+
+const SOURCE_TYPE_LABELS: Record<string, string> = {
+  direct: 'CSV (direct URL)',
+  service: 'CSV (from service)',
+  pixelValues: 'Pixel values',
+  pixelTimeSeries: 'Pixel time series',
+  fieldValues: 'Field values',
+};
 
 // Resolve the readable COG URL for a dataset (STAC assets resolve in memory only, never saved)
 async function resolveCogUrl(source: DataSourceItem): Promise<string> {
@@ -32,10 +61,19 @@ async function resolveCogUrl(source: DataSourceItem): Promise<string> {
   return access.url;
 }
 import { fetchCogCenterPixel } from '@/utils/cogSamplePixel';
+import { pickSampleIndices, runLimited } from '@/utils/charts/timeSeriesSample';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp } from 'lucide-react';
+import { AlertTriangle, Activity, Loader2, Tag, Settings2, ListTree, TrendingUp, Link2, Copy } from 'lucide-react';
+import { sampleSourceData } from '@/utils/vectorStyle/sampleSourceData';
+import { rankLookupFields, type LookupFieldCandidate } from '@/utils/charts/lookupUrl';
 import { BandLabelEditorDialog } from './BandLabelEditorDialog';
-import { FieldSelectorDialog } from '@/components/charts/FieldSelectorDialog';
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { HelpCircle } from 'lucide-react';
+import { TimeSeriesSamplingOptions } from '@/components/charts/TimeSeriesSamplingOptions';
+import { samplingDraftFrom, samplingOptionsFromDraft } from '@/utils/charts/timeSeriesSampling';
+import { FieldValuesFieldList } from '@/components/charts/FieldValuesFieldList';
+import { FeatureSampleNavigator } from '@/components/charts/FeatureSampleNavigator';
+import { loadSampleFeatures, featureValues, featureLabel, type FeatureSample } from '@/utils/charts/fieldValuesSample';
 
 interface ChartSourceFormProps {
   services: Service[];
@@ -47,6 +85,8 @@ interface ChartSourceFormProps {
   cogSources?: DataSourceItem[];
   timeSeriesCogSources?: DataSourceItem[];
   vectorSources?: DataSourceItem[];
+  /** Layer categories, used to colour Field Values pie slices as the Explorer does. */
+  categories?: Category[];
 }
 
 export function ChartSourceForm({
@@ -58,7 +98,8 @@ export function ChartSourceForm({
   onUpdateChart,
   cogSources = [],
   timeSeriesCogSources = [],
-  vectorSources = []
+  vectorSources = [],
+  categories
 }: ChartSourceFormProps) {
   const { toast } = useToast();
   const { dispatch } = useConfig();
@@ -72,11 +113,24 @@ export function ChartSourceForm({
           ? 'fieldValues'
           : 'direct'
   );
-  const [timeSeriesBandIndex, setTimeSeriesBandIndex] = useState<number>(
-    typeof editingChart?.sources?.[0]?.bandIndex === 'number'
-      ? (editingChart.sources[0].bandIndex as number)
-      : 0
-  );
+  // Page 1 = data source cards, page 2 = editor. Editing an existing chart opens on page 2.
+  const [page, setPage] = useState<1 | 2>(editingChart ? 2 : 1);
+  /** Trace index whose error bars are being styled (null = styling the series itself). */
+  const [errorBarStyleIndex, setErrorBarStyleIndex] = useState<number | null>(null);
+  const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
+  // Time-series band is a 1-based reference saved as `y` on each band trace (CHARTS.md);
+  // a deprecated source `bandIndex` (0-based) or source `band` is converted on load.
+  const [timeSeriesBand] = useState<string>(() => {
+    const src = editingChart?.sources?.[0];
+    if (src?.type !== 'pixelTimeSeries') return 'band_1';
+    const traceY = editingChart?.traces?.find(t => typeof t.expression !== 'string' && t.y != null)?.y;
+    if (traceY != null) return /^\d+$/.test(String(traceY)) ? `band_${traceY}` : String(traceY);
+    if (typeof src.bandIndex === 'number') return `band_${src.bandIndex + 1}`;
+    const legacy = src.band as unknown;
+    if (typeof legacy === 'number') return `band_${legacy}`;
+    if (typeof legacy === 'string' && legacy) return legacy;
+    return 'band_1';
+  });
   const [tsBandCount, setTsBandCount] = useState<number>(0);
   const [tsBandLoading, setTsBandLoading] = useState(false);
   const tsBandFetchRef = useRef(0);
@@ -90,13 +144,26 @@ export function ChartSourceForm({
   const [inlineFields, setInlineFields] = useState<string[]>(
     Array.isArray(editingChart?.sources?.[0]?.fields) ? (editingChart!.sources![0].fields as string[]) : []
   );
-  const [fieldDialogOpen, setFieldDialogOpen] = useState(false);
   const [sampleLoading, setSampleLoading] = useState(false);
   const sampleFetchRef = useRef(0);
   const [directUrl, setDirectUrl] = useState(editingChart?.sources?.[0]?.url || '');
+  const directUrlButtonRef = useRef<HTMLButtonElement>(null);
+  // Lookup URL: each feature's attribute holds its own CSV URL. The sample URL
+  // (directUrl) only drives the preview and column detection; it is never saved.
+  const [csvMode, setCsvMode] = useState<'direct' | 'lookup'>(
+    editingChart?.sources?.[0]?.type === 'lookupURL' ? 'lookup' : 'direct'
+  );
+  const [lookupField, setLookupField] = useState<string>(editingChart?.sources?.[0]?.field || '');
+  const [lookupDatasetIndex, setLookupDatasetIndex] = useState(0);
+  const [lookupCandidates, setLookupCandidates] = useState<LookupFieldCandidate[]>([]);
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const [showSamplePicker, setShowSamplePicker] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
   const [chartTitle, setChartTitle] = useState(editingChart?.title || '');
   const [chartSubtitle, setChartSubtitle] = useState(editingChart?.subtitle || '');
   const [chartLabel, setChartLabel] = useState(editingChart?.sources?.[0]?.label || '');
+  const [tsSampling, setTsSampling] = useState(() => samplingDraftFrom(editingChart?.sources?.[0]?.type === 'pixelTimeSeries' ? editingChart.sources[0] : undefined));
+  const [sortRowsByXColumn, setSortRowsByXColumn] = useState(editingChart?.sources?.[0]?.sortRows === 'x');
   
   // Modal state for service selection
   const [selectedServiceForModal, setSelectedServiceForModal] = useState<Service | null>(null);
@@ -109,6 +176,7 @@ export function ChartSourceForm({
   const [titleOpen, setTitleOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState(editingChart !== undefined ? 'title' : 'data');
   
   // Use chart editor state hook
   const {
@@ -167,7 +235,7 @@ export function ChartSourceForm({
     if (sourceType !== 'fieldValues') return;
     setChartConfig(prev => {
       const firstTrace = prev.traces?.[0];
-      const alreadyPie = firstTrace?.type === 'pie' || prev.chartType === 'pie';
+      const alreadyPie = firstTrace?.type === 'pie' || firstTrace?.type === 'bar' || prev.chartType === 'pie';
       if (alreadyPie && prev.x === 'field') return prev;
       return {
         ...prev,
@@ -195,9 +263,12 @@ export function ChartSourceForm({
         setBandCount(count);
 
         // Only auto-populate if labels are empty or count changed
+        // Prefer the data entry's band names; otherwise number the bands from 1
+        const names = getBandNames(source);
         setBandLabels(prev => {
-          if (prev.length === count) return prev;
-          return Array.from({ length: count }, (_, i) => String(i + 1));
+          // Keep labels the user typed; fill numbered or missing ones with the band names
+          if (prev.length === count) return prev.map((l, i) => (!l || l === String(i + 1) ? names[i] || l : l));
+          return Array.from({ length: count }, (_, i) => names[i] || String(i + 1));
         });
       })
       .catch(() => {
@@ -254,9 +325,10 @@ export function ChartSourceForm({
   // ---- Pixel Time Series -------------------------------------------------
   // A layer qualifies when it has more than one COG dataset carrying timestamps.
   const timeSeriesKey = timeSeriesCogSources
-    .map(s => `${s.url || ''}:${(s.timestamps || []).join(',')}`)
+    .map(s => `${s.url || ''}:${(s.timestamps || []).join(',')}:${getBandNames(s).join(',')}`)
     .join('|');
   const stableTimeSeriesSources = useMemo(() => timeSeriesCogSources, [timeSeriesKey]);
+  const tsBandNames = useMemo(() => getBandNames(stableTimeSeriesSources[0]), [stableTimeSeriesSources]);
 
   const timeSeriesDates = useMemo(() => {
     const stamps = stableTimeSeriesSources
@@ -267,6 +339,41 @@ export function ChartSourceForm({
   }, [stableTimeSeriesSources]);
 
   const canUseTimeSeries = stableTimeSeriesSources.length > 1 && timeSeriesDates.length > 1;
+
+  // Sample one real pixel per date (capped, evenly spaced) at the first dataset's centre,
+  // so every date reads the same location. Results only feed the preview, never the saved chart.
+  const [tsSample, setTsSample] = useState<{ dates: string[]; values: (number[] | null)[] } | null>(null);
+  const [tsSampleProgress, setTsSampleProgress] = useState<{ done: number; total: number } | null>(null);
+  const tsSampleFetchRef = useRef(0);
+  useEffect(() => {
+    if (sourceType !== 'pixelTimeSeries' || !canUseTimeSeries) { setTsSample(null); return; }
+    const entries = stableTimeSeriesSources
+      .flatMap(s => (Array.isArray(s.timestamps) ? s.timestamps : [])
+        .filter(t => typeof t === 'number' && !Number.isNaN(t))
+        .map(t => ({ t, source: s })))
+      .sort((a, b) => a.t - b.t);
+    const picked = pickSampleIndices(entries.length).map(i => entries[i]);
+    const dates = picked.map(e => new Date(e.t * (e.t > 1e11 ? 1 : 1000)).toISOString().slice(0, 10));
+    const requestId = ++tsSampleFetchRef.current;
+    setTsSample(null);
+    setTsSampleProgress({ done: 0, total: picked.length });
+    (async () => {
+      let point: [number, number] | undefined;
+      try { point = (await resolveCogUrl(picked[0].source).then(u => fetchCogCenterPixel(u))).point; } catch { /* use each file's centre */ }
+      if (requestId !== tsSampleFetchRef.current) return;
+      const cache = new Map<DataSourceItem, Promise<number[]>>();
+      const read = (src: DataSourceItem) => {
+        if (!cache.has(src)) cache.set(src, resolveCogUrl(src).then(u => fetchCogCenterPixel(u, point)).then(r => r.bandValues));
+        return cache.get(src)!;
+      };
+      const values = await runLimited(picked.map(e => () => read(e.source)), 4, done => {
+        if (requestId === tsSampleFetchRef.current) setTsSampleProgress({ done, total: picked.length });
+      });
+      if (requestId !== tsSampleFetchRef.current) return;
+      setTsSample(values.some(v => v) ? { dates, values } : null);
+      setTsSampleProgress(null);
+    })();
+  }, [sourceType, canUseTimeSeries, stableTimeSeriesSources]);
 
   // Detect band count from the first timestamped COG
   useEffect(() => {
@@ -298,8 +405,10 @@ export function ChartSourceForm({
       delete (next as any).x;
       delete (next as any).pie;
       if (!prev.traces || prev.traces.length === 0) {
-        next.traces = [{ name: 'Value', type: 'scatter', mode: 'lines+markers' }];
+        next.traces = assignBandRefs([{ name: bandDisplayName(bandNumberOf(timeSeriesBand, tsBandNames) || 1, tsBandNames), type: 'scatter', mode: 'lines+markers', y: timeSeriesBand }], timeSeriesBand);
         setSelectedTraceIndex(0);
+      } else {
+        next.traces = assignBandRefs(prev.traces, timeSeriesBand);
       }
       next.layout = {
         height: 360,
@@ -317,6 +426,7 @@ export function ChartSourceForm({
       };
       return next;
     });
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- timeSeriesBand is only the load-time fallback
   }, [sourceType, setChartConfig, setSelectedTraceIndex]);
 
 
@@ -346,9 +456,59 @@ export function ChartSourceForm({
     }
   }, [directUrl, chartTitle, chartLabel, chartConfig, inlineFields, sourceType, dispatch]);
 
+  const [servicePickerOpen, setServicePickerOpen] = useState(false);
+
+  // Sample the chosen vector dataset for fields holding per-feature CSV URLs.
+  const lookupSource = vectorSources[lookupDatasetIndex];
+  // Parents may pass a fresh array each render; key sampling on content, not identity,
+  // otherwise every render cancels the in-flight read and the spinner never ends.
+  const lookupSourceKey = lookupSource ? JSON.stringify([lookupSource.url, lookupSource.format]) : '';
+  const lookupSourceRef = useRef(lookupSource);
+  lookupSourceRef.current = lookupSource;
+  useEffect(() => {
+    const lookupSource = lookupSourceRef.current;
+    if (csvMode !== 'lookup' || !lookupSource) return;
+    let cancelled = false;
+    setLookupLoading(true);
+    setLookupError(null);
+    (async () => {
+      try {
+        const access = await resolveDataSourceInspectionAccess(lookupSource);
+        if (!access) throw new Error('This dataset cannot be read for attributes.');
+        const sample = await sampleSourceData(access.url, access.format);
+        if (cancelled) return;
+        if (sample.error) throw new Error(sample.error);
+        const ranked = rankLookupFields(sample.fields);
+        setLookupCandidates(ranked);
+        setLookupField(prev => (prev && ranked.some(r => r.name === prev)) ? prev : (prev || ranked.find(r => r.looksLikeUrl)?.name || ''));
+      } catch (e) {
+        if (!cancelled) { setLookupCandidates([]); setLookupError(e instanceof Error ? e.message : 'Could not read the dataset.'); }
+      } finally {
+        if (!cancelled) setLookupLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [csvMode, lookupSourceKey]);
+
+  const lookupSampleUrls = useMemo(
+    () => lookupCandidates.find(c => c.name === lookupField)?.urls ?? [],
+    [lookupCandidates, lookupField]
+  );
+  // Pick a sample feature's URL automatically so columns and preview load.
+  useEffect(() => {
+    if (csvMode !== 'lookup') return;
+    if (lookupSampleUrls.length && !lookupSampleUrls.includes(directUrl)) setDirectUrl(lookupSampleUrls[0]);
+  }, [csvMode, lookupSampleUrls, directUrl]);
+
   const handleServiceSelect = (service: Service) => {
+    setServicePickerOpen(false);
     setSelectedServiceForModal(service);
     setShowServiceModal(true);
+  };
+
+  const returnToDirectUrl = () => {
+    setSourceType('direct');
+    directUrlButtonRef.current?.focus();
   };
 
   const handleServiceModalSelection = (
@@ -367,6 +527,7 @@ export function ChartSourceForm({
       });
       setShowServiceModal(false);
       setSelectedServiceForModal(null);
+      returnToDirectUrl();
       return;
     }
 
@@ -377,21 +538,23 @@ export function ChartSourceForm({
 
     setShowServiceModal(false);
     setSelectedServiceForModal(null);
+    returnToDirectUrl();
   };
 
 
   const handleServiceModalClose = () => {
     setShowServiceModal(false);
     setSelectedServiceForModal(null);
+    returnToDirectUrl();
   };
 
   // Chart type helpers
   const getDisplayType = () => {
-    if (chartConfig.pie) return 'pie';
     const firstTrace = chartConfig.traces?.[0];
+    if (firstTrace?.type === 'bar') return 'bar';
+    if (chartConfig.pie || chartConfig.chartType === 'pie' || firstTrace?.type === 'pie') return 'pie';
     if (!firstTrace) return 'line';
     if (firstTrace.type === 'histogram') return 'histogram';
-    if (firstTrace.type === 'bar') return 'bar';
     if (firstTrace.fill && firstTrace.fill !== 'none') return 'area';
     return 'line';
   };
@@ -407,7 +570,7 @@ export function ChartSourceForm({
           values: firstTrace?.y || '',
           hole: 0
         },
-        traces: undefined
+        traces: firstTrace?.filter ? [{ type: 'pie', y: firstTrace.y, filter: firstTrace.filter }] : undefined
       });
     } else if (newType === 'histogram') {
       // Convert to histogram
@@ -430,6 +593,7 @@ export function ChartSourceForm({
           x: chartConfig.pie.labels,
           traces: [{
             y: chartConfig.pie.values,
+            ...(chartConfig.traces?.[0]?.filter ? { filter: chartConfig.traces[0].filter } : {}),
             type: newType === 'bar' ? 'bar' : 'scatter',
             mode: newType === 'bar' ? undefined : 'lines',
             fill: newType === 'area' ? 'tozeroy' : undefined
@@ -499,14 +663,29 @@ export function ChartSourceForm({
         return;
       }
 
+      // Band traces save `y` as a band reference; expression traces save only `expression`.
+      const aliases = bandAliases(Math.max(tsBandCount, 1), tsBandNames);
+      let invalidExpression: string | null = null;
+      const tsTraces = (chartConfig.traces || []).map(t => {
+        if (typeof t.expression !== 'string') return { ...t, y: normaliseBandRef(t.y, timeSeriesBand) };
+        const canonical = canonicalizeBandExpression(t.expression, aliases);
+        if (canonical === null) invalidExpression = t.name || t.expression;
+        const { y: _y, ...rest } = t;
+        return { ...rest, expression: canonical ?? t.expression };
+      });
+      if (invalidExpression) {
+        toast({ title: "Invalid expression", description: `Fix the formula for "${invalidExpression}" in Expressions.`, variant: "destructive" });
+        return;
+      }
       const chartSource: ChartSource = {
         type: 'pixelTimeSeries',
-        bandIndex: timeSeriesBandIndex,
-        ...(chartLabel.trim() && { label: chartLabel.trim() })
+        ...(chartLabel.trim() && { label: chartLabel.trim() }),
+        ...samplingOptionsFromDraft(tsSampling)
       };
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
+        traces: tsTraces,
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
@@ -545,6 +724,8 @@ export function ChartSourceForm({
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
+        // pixelValues plots every band, so traces take no `y`
+        traces: (chartConfig.traces || []).map(({ y: _y, ...t }) => t),
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
@@ -574,6 +755,9 @@ export function ChartSourceForm({
 
       const finalConfig: ChartConfig = {
         ...chartConfig,
+        // Inline pie traces require `y: 'value'`; restore it in charts saved by the older editor too.
+        x: 'field',
+        traces: (chartConfig.traces || []).map(cleanFieldValuesTrace),
         title: chartTitle.trim() || undefined,
         subtitle: chartSubtitle.trim() || undefined,
         sources: [chartSource]
@@ -594,7 +778,12 @@ export function ChartSourceForm({
       return;
     }
 
-    if (!directUrl.trim()) {
+    if (csvMode === 'lookup' && !lookupField) {
+      toast({ title: "Missing field", description: "Pick the dataset field that holds each feature's CSV URL.", variant: "destructive" });
+      return;
+    }
+
+    if (csvMode !== 'lookup' && !directUrl.trim()) {
       toast({
         title: "Missing URL",
         description: "Please provide a chart data source URL.",
@@ -603,11 +792,18 @@ export function ChartSourceForm({
       return;
     }
 
-    const chartSource: ChartSource = {
+    const chartSource: ChartSource = csvMode === 'lookup' ? {
+      type: 'lookupURL',
+      field: lookupField,
+      format: 'csv',
+      ...(chartLabel.trim() && { label: chartLabel.trim() }),
+      ...(sortRowsByXColumn && { sortRows: 'x' as const })
+    } : {
       type: 'externalURL',
       url: directUrl.trim(),
       format: 'csv',
-      ...(chartLabel.trim() && { label: chartLabel.trim() })
+      ...(chartLabel.trim() && { label: chartLabel.trim() }),
+      ...(sortRowsByXColumn && { sortRows: 'x' as const })
     };
 
     const finalConfig: ChartConfig = {
@@ -616,6 +812,15 @@ export function ChartSourceForm({
       subtitle: chartSubtitle.trim() || undefined,
       sources: [chartSource]
     };
+    // CSV pie presentation stays on `pie`; only the agreed filter belongs to its trace.
+    if (displayType === 'pie') {
+      const filter = chartConfig.traces?.[0]?.filter;
+      if (filter) {
+        finalConfig.x = chartConfig.pie?.labels;
+        finalConfig.traces = [{ type: 'pie', y: chartConfig.pie?.values, filter }];
+      }
+      else delete finalConfig.traces;
+    }
 
     // Clear unsaved changes flag
     dispatch({
@@ -648,6 +853,17 @@ export function ChartSourceForm({
     onCancel();
   };
 
+  const handleCopySampleUrl = async () => {
+    const url = directUrl.trim();
+    if (!url) return;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: 'URL copied', description: 'Paste it into a browser tab to inspect the CSV.' });
+    } catch {
+      toast({ title: 'Copy failed', description: 'Could not copy the sample CSV URL.', variant: 'destructive' });
+    }
+  };
+
   const isEditing = editingChart !== undefined && editingIndex !== undefined;
   const displayType = getDisplayType();
   const hasUrl = directUrl.trim() !== '';
@@ -655,59 +871,72 @@ export function ChartSourceForm({
   const isPixelValuesReady = sourceType === 'pixelValues' && bandLabels.length > 0 && !bandLoading;
   const isFieldValuesMode = sourceType === 'fieldValues';
   const isTimeSeriesMode = sourceType === 'pixelTimeSeries';
+
+  // Field Values preview: real values from sampled features (in memory only, never saved).
+  const [fvDatasetIndex, setFvDatasetIndex] = useState(0);
+  const [fvSample, setFvSample] = useState<FeatureSample | null>(null);
+  const [fvLoading, setFvLoading] = useState(false);
+  const [fvError, setFvError] = useState<string | null>(null);
+  const [fvIndex, setFvIndex] = useState(0);
+  const fvSource = vectorSources[fvDatasetIndex] ?? vectorSources[0];
+  const fvUrl = isFieldValuesMode ? fvSource?.url : undefined;
+  const fvFormat = fvSource?.format;
+  useEffect(() => {
+    if (!fvUrl || !fvFormat) { setFvSample(null); return; }
+    const controller = new AbortController();
+    setFvLoading(true); setFvError(null); setFvIndex(0);
+    loadSampleFeatures(fvUrl, fvFormat, controller.signal)
+      .then(r => { if (!controller.signal.aborted) setFvSample(r); })
+      .catch(e => { if (!controller.signal.aborted) { setFvSample(null); setFvError(e?.message || 'unknown error'); } })
+      .finally(() => { if (!controller.signal.aborted) setFvLoading(false); });
+    return () => controller.abort();
+  }, [fvUrl, fvFormat]);
+  const fvFeature = fvSample?.features[fvIndex];
+  const fvValues = useMemo(() => (fvFeature ? featureValues(fvFeature, inlineFields) : null), [fvFeature, inlineFields]);
   const isTimeSeriesReady = isTimeSeriesMode && canUseTimeSeries;
+  const showExpressions = !isFieldValuesMode && displayType !== 'pie' && displayType !== 'histogram';
+  const showErrorBarsTab = showExpressions && sourceType !== 'pixelValues' && !isTimeSeriesMode;
+  const tsAliases = isTimeSeriesMode ? bandAliases(Math.max(tsBandCount, 1), tsBandNames) : [];
   const showConfig = hasUrl || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
   const showPreview = (hasUrl && hasColumns) || isPixelValuesReady || isFieldValuesMode || isTimeSeriesReady;
-  const selectedTrace = chartConfig.traces?.[selectedTraceIndex];
+  const stylingTraceIndex = selectedTraceIndex !== null && chartConfig.traces?.[selectedTraceIndex]
+    ? selectedTraceIndex
+    : (chartConfig.traces?.length ? 0 : null);
+  const selectedTrace = stylingTraceIndex !== null ? chartConfig.traces?.[stylingTraceIndex] : undefined;
+  const errorBarStyleTrace = errorBarStyleIndex !== null && chartConfig.traces?.[errorBarStyleIndex]?.error_y
+    ? chartConfig.traces[errorBarStyleIndex]
+    : undefined;
 
-  return (
-    <>
-      <Card>
+  if (page === 1) {
+    return (
+      <Card className="border-0 shadow-none">
         <CardHeader>
           <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
-          <CardDescription>
-            Configure the data source and chart settings.
-          </CardDescription>
+          <CardDescription>Choose where the chart's data comes from.</CardDescription>
         </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-6">
+        <CardContent className="space-y-6">
             {/* Source Type Selection */}
             <div className="space-y-4">
               <Label className="text-base font-medium">Data Source</Label>
-              <div className="grid grid-cols-5 gap-4">
+              <div className="grid grid-cols-4 gap-4">
                 <button
                   type="button"
-                  onClick={() => setSourceType('direct')}
+                  onClick={() => pickSource(sourceType === 'service' ? 'service' : 'direct')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'direct'
+                    sourceType === 'direct' || sourceType === 'service'
                       ? 'border-primary bg-primary/5'
                       : 'border-border hover:border-primary/50'
                   }`}
                 >
                   <Globe className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">Direct Connection</div>
+                  <div className="font-medium">CSV file(s)</div>
                   <div className="text-sm text-muted-foreground">
-                    Enter a URL to a CSV file
+                    A CSV by URL or from a configured service
                   </div>
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSourceType('service')}
-                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'service'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <Database className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">From Service</div>
-                  <div className="text-sm text-muted-foreground">
-                    Select from configured services
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSourceType('pixelValues')}
+                  onClick={() => pickSource('pixelValues')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     sourceType === 'pixelValues'
                       ? 'border-primary bg-primary/5'
@@ -724,7 +953,7 @@ export function ChartSourceForm({
                   type="button"
                   disabled={!canUseTimeSeries}
                   title={canUseTimeSeries ? undefined : 'Requires more than one COG dataset with timestamps on this layer'}
-                  onClick={() => setSourceType('pixelTimeSeries')}
+                  onClick={() => pickSource('pixelTimeSeries')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     !canUseTimeSeries
                       ? 'border-border opacity-50 cursor-not-allowed'
@@ -741,7 +970,7 @@ export function ChartSourceForm({
                 </button>
                 <button
                   type="button"
-                  onClick={() => setSourceType('fieldValues')}
+                  onClick={() => pickSource('fieldValues')}
                   className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
                     sourceType === 'fieldValues'
                       ? 'border-primary bg-primary/5'
@@ -757,25 +986,209 @@ export function ChartSourceForm({
               </div>
             </div>
 
-            {/* Service Selection */}
-            {sourceType === 'service' && (
-              <div className="space-y-4">
-                <Label>Select a Service</Label>
-                {services.length > 0 ? (
-                  <ServiceCardList
-                    services={services}
-                    onServiceSelect={handleServiceSelect}
-                  />
-                ) : (
-                  <div className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
-                    No services configured. Add a service in the Services menu.
+          <div className="flex justify-end">
+            <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Card className="border-0 shadow-none">
+        <CardContent className="p-6">
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 min-w-0">
+                <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
+                  <ArrowLeft className="h-4 w-4 mr-1" /> Back to chart types
+                </Button>
+              </div>
+            </div>
+
+            <Tabs value={activeTab} onValueChange={setActiveTab}>
+              <TabsList>
+                <TabsTrigger value="title">Chart Title</TabsTrigger>
+                <TabsTrigger value="data">Data Sources</TabsTrigger>
+                {showExpressions && <TabsTrigger value="expressions">Expressions</TabsTrigger>}
+                {showErrorBarsTab && <TabsTrigger value="errorbars">Error bars</TabsTrigger>}
+                <TabsTrigger value="styling">Styling</TabsTrigger>
+                <TabsTrigger value="options">Options</TabsTrigger>
+                {displayType !== 'pie' && <TabsTrigger value="axes">Axes</TabsTrigger>}
+                <TabsTrigger value="legend">Legend</TabsTrigger>
+                <TabsTrigger value="advanced">Advanced</TabsTrigger>
+              </TabsList>
+
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,11fr)] gap-6 mt-4">
+                <div className="min-w-0 pr-2">
+                  <TabsContent value="title" className="mt-0 space-y-4">
+                <div className="grid grid-cols-1 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="chartTitle">Main Title (optional)</Label>
+                    <Input
+                      id="chartTitle"
+                      value={chartTitle}
+                      onChange={(e) => setChartTitle(e.target.value)}
+                      placeholder="Enter chart title"
+                    />
+                    <p className="text-xs text-muted-foreground">
+                      Also used in drop down when multiple charts available
+                    </p>
                   </div>
-                )}
+
+                  <div className="space-y-2">
+                    <Label htmlFor="chartSubtitle">Sub-title (optional)</Label>
+                    <Input
+                      id="chartSubtitle"
+                      value={chartSubtitle}
+                      onChange={(e) => setChartSubtitle(e.target.value)}
+                      placeholder="Enter chart sub-title"
+                    />
+                  </div>
+                </div>
+                  </TabsContent>
+
+                  <TabsContent value="data" className="mt-0 space-y-6">
+            {(sourceType === 'direct' || sourceType === 'service') && (
+              <div className="flex flex-col items-start gap-2">
+                <Label>CSV source:</Label>
+                <div className="inline-flex rounded-md border p-0.5 bg-muted/40">
+                  {([
+                    { value: 'direct', label: 'Direct URL', Icon: Globe },
+                    { value: 'service', label: 'From Service', Icon: Database },
+                    { value: 'lookup', label: 'Lookup URL', Icon: Link2 },
+                  ] as const).map(({ value, label, Icon }) => (
+                    <Button
+                      key={value}
+                      ref={value === 'direct' ? directUrlButtonRef : undefined}
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-pressed={value === 'service' ? undefined : csvMode === value}
+                      onClick={() => {
+                        setSourceType('direct');
+                        if (value === 'lookup') {
+                          if (csvMode !== 'lookup') setDirectUrl('');
+                          setCsvMode('lookup');
+                          return;
+                        }
+                        if (csvMode === 'lookup') setDirectUrl('');
+                        setCsvMode('direct');
+                        if (value === 'service') setServicePickerOpen(true);
+                      }}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 text-sm rounded transition-colors ${
+                        value === csvMode
+                          ? 'bg-background shadow-sm font-medium text-foreground'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      <Icon className="h-3.5 w-3.5" />
+                      {label}
+                    </Button>
+                  ))}
+                </div>
               </div>
             )}
 
             {/* URL Input - only for CSV-based sources */}
-            {sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries' && (
+            {csvMode === 'lookup' && sourceType === 'direct' && (
+              <div className="space-y-3">
+                {vectorSources.length === 0 ? (
+                  <div className="flex items-center gap-2 p-4 border border-dashed rounded-lg text-sm text-muted-foreground">
+                    <AlertTriangle className="h-4 w-4 text-destructive" />
+                    This layer needs a vector dataset (GeoJSON or FlatGeobuf) whose features hold CSV URLs.
+                  </div>
+                ) : (
+                  <>
+                    {vectorSources.length > 1 && (
+                      <div className="flex items-start gap-3">
+                        <Label className="w-24 shrink-0 pt-2">Vector dataset:</Label>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <Select value={String(lookupDatasetIndex)} onValueChange={(v) => { setLookupDatasetIndex(Number(v)); setDirectUrl(''); }}>
+                            <SelectTrigger><SelectValue /></SelectTrigger>
+                            <SelectContent>
+                              {vectorSources.map((src, i) => (
+                                <SelectItem key={i} value={String(i)}>
+                                  {src.url?.split('/').pop()?.split('?')[0] || `Dataset ${i + 1}`}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <p className="text-xs text-muted-foreground">Used to find the field and a sample feature for the preview.</p>
+                        </div>
+                      </div>
+                    )}
+                    <div className="flex items-start gap-3">
+                      <Label className="w-24 shrink-0 pt-2 flex items-center gap-1">Field with URL:
+                        <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="About Field with URL" className="text-muted-foreground hover:text-foreground"><HelpCircle className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">In the Explorer, clicking a feature loads the CSV whose URL is in this field.</TooltipContent></Tooltip></TooltipProvider>
+                      </Label>
+                      <div className="min-w-0 flex-1 space-y-1">
+                        {lookupLoading ? (
+                          <div className="flex h-9 items-center gap-2 text-xs text-muted-foreground">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" /> Reading features...
+                          </div>
+                        ) : lookupCandidates.length > 0 ? (
+                          <Select value={lookupField} onValueChange={(v) => { setLookupField(v); setDirectUrl(''); }}>
+                            <SelectTrigger><SelectValue placeholder="Select a field" /></SelectTrigger>
+                            <SelectContent>
+                              {lookupCandidates.map(c => (
+                                <SelectItem key={c.name} value={c.name}>
+                                  <span className="font-mono text-xs">{c.name}</span>
+                                  {c.looksLikeUrl && <span className="ml-2 text-[10px] text-primary">URLs found</span>}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        ) : (
+                          <Input value={lookupField} onChange={(e) => setLookupField(e.target.value)} placeholder="Property name" />
+                        )}
+                        {lookupError && (
+                          <p className="text-xs text-destructive">{lookupError} You can type the field name instead.</p>
+                        )}
+                        {lookupField && !lookupLoading && lookupSampleUrls.length > 0 && directUrl && !showSamplePicker && (
+                          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span>
+                              Previewing feature #{Math.max(1, lookupSampleUrls.indexOf(directUrl) + 1)} ·{' '}
+                              <button type="button" className="text-primary hover:underline" onClick={() => setShowSamplePicker(true)}>Change sample</button>
+                            </span>
+                            <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="Copy sample CSV URL to clipboard" onClick={handleCopySampleUrl} className="text-muted-foreground hover:text-foreground"><Copy className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Copy the sample CSV URL to paste into a browser tab.</TooltipContent></Tooltip></TooltipProvider>
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    {lookupField && !lookupLoading && (showSamplePicker || lookupSampleUrls.length === 0 || !directUrl) && (
+                      <div className="flex items-start gap-3">
+                        <Label htmlFor="url" className="w-24 shrink-0 pt-2 flex items-center gap-1">Sample CSV:
+                        <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><button type="button" aria-label="About Sample CSV" className="text-muted-foreground hover:text-foreground"><HelpCircle className="h-3 w-3" /></button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Used to detect columns and draw the preview. It is not saved; each feature supplies its own.</TooltipContent></Tooltip></TooltipProvider>
+                      </Label>
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center gap-1">
+                            <div className="min-w-0 flex-1">
+                              {lookupSampleUrls.length > 0 ? (
+                                <Select value={directUrl} onValueChange={(v) => { setDirectUrl(v); setShowSamplePicker(false); }}>
+                                  <SelectTrigger className="font-mono text-xs"><SelectValue placeholder="Pick a sample feature" /></SelectTrigger>
+                                  <SelectContent>
+                                    {lookupSampleUrls.map(u => (
+                                      <SelectItem key={u} value={u} className="font-mono text-xs">{u}</SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              ) : (
+                                <Input id="url" value={directUrl} onChange={(e) => setDirectUrl(e.target.value)} placeholder="https://example.com/UK.csv" />
+                              )}
+                            </div>
+                            <TooltipProvider delayDuration={400}><Tooltip><TooltipTrigger asChild><Button type="button" variant="ghost" size="icon" aria-label="Copy sample CSV URL to clipboard" onClick={handleCopySampleUrl} className="h-9 w-9 shrink-0 text-muted-foreground hover:text-foreground"><Copy className="h-3.5 w-3.5" /></Button></TooltipTrigger><TooltipContent className="max-w-xs text-xs">Copy the sample CSV URL to paste into a browser tab.</TooltipContent></Tooltip></TooltipProvider>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+
+            {csvMode !== 'lookup' && sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries' && (
               <div className="space-y-2">
                 <Label htmlFor="url">CSV URL</Label>
                 <Input
@@ -803,7 +1216,7 @@ export function ChartSourceForm({
                     <div className="space-y-2">
                       <div className="flex items-center gap-2">
                         <Tag className="h-4 w-4 text-muted-foreground" />
-                        <Label>Band</Label>
+                        <Label>Band series</Label>
                         {tsBandLoading && (
                           <span className="flex items-center gap-1 text-xs text-muted-foreground">
                             <Loader2 className="h-3 w-3 animate-spin" />
@@ -811,24 +1224,7 @@ export function ChartSourceForm({
                           </span>
                         )}
                       </div>
-                      <Select
-                        value={String(timeSeriesBandIndex)}
-                        onValueChange={(v) => setTimeSeriesBandIndex(Number(v))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select a band" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {Array.from({ length: Math.max(tsBandCount, 1) }, (_, i) => (
-                            <SelectItem key={i} value={String(i)}>
-                              Band {i + 1}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <p className="text-xs text-muted-foreground">
-                        The Explorer samples this band from every dataset in the time series.
-                      </p>
+                      <TimeSeriesBandList config={chartConfig} bandCount={tsBandCount} bandNames={tsBandNames} onConfigChange={setChartConfig} />
                     </div>
 
                     <div className="p-3 rounded-md border bg-muted/30 text-sm">
@@ -923,209 +1319,10 @@ export function ChartSourceForm({
                 )}
               </div>
             )}
-
-            {/* Chart Title (collapsible: main title, sub-title, source label) */}
-            <Collapsible open={titleOpen} onOpenChange={setTitleOpen}>
-              <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                {titleOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                <span className="font-medium">Chart Title(s)</span>
-              </CollapsibleTrigger>
-              <CollapsibleContent className="pt-4 space-y-4">
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="chartTitle">Main Title (optional)</Label>
-                    <Input
-                      id="chartTitle"
-                      value={chartTitle}
-                      onChange={(e) => setChartTitle(e.target.value)}
-                      placeholder="Enter chart title"
-                    />
-                    <p className="text-xs text-muted-foreground">
-                      Also used in drop down when multiple charts available
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="chartSubtitle">Sub-title (optional)</Label>
-                    <Input
-                      id="chartSubtitle"
-                      value={chartSubtitle}
-                      onChange={(e) => setChartSubtitle(e.target.value)}
-                      placeholder="Enter chart sub-title"
-                    />
-                  </div>
-                </div>
-              </CollapsibleContent>
-            </Collapsible>
-
-            {/* Chart Configuration Section - only show when URL is provided */}
-            {showConfig && (
-              <Collapsible open={configOpen} onOpenChange={setConfigOpen}>
-                <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                  {configOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="font-medium">Chart Data Configuration</span>
-                  {csvLoading && (
-                    <span className="flex items-center gap-1 text-xs text-muted-foreground ml-2">
-                      <span className="h-3 w-3 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                      Loading CSV...
-                    </span>
-                  )}
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-4 space-y-4">
+                    {showConfig && !isTimeSeriesReady && !isPixelValuesReady && (
+                      <div className="space-y-4">
                   {isFieldValuesMode ? (
-                    <>
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                        restrictToPie
-                      />
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <ListTree className="h-4 w-4 text-muted-foreground" />
-                            <Label className="text-sm font-medium">Selected Fields</Label>
-                            <span className="text-xs text-muted-foreground">
-                              ({inlineFields.length})
-                            </span>
-                          </div>
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            onClick={() => setFieldDialogOpen(true)}
-                          >
-                            <Settings2 className="h-3.5 w-3.5 mr-1.5" />
-                            Edit fields…
-                          </Button>
-                        </div>
-                        {vectorSources.length === 0 && (
-                          <div className="flex items-start gap-2 p-2 rounded-md border border-dashed text-xs text-muted-foreground">
-                            <AlertTriangle className="h-3.5 w-3.5 text-muted-foreground mt-0.5 shrink-0" />
-                            No GeoJSON or FlatGeoBuf source on this layer — fields can only be entered manually.
-                          </div>
-                        )}
-                        {inlineFields.length === 0 ? (
-                          <div className="p-3 border border-dashed rounded-md text-sm text-muted-foreground text-center">
-                            No fields selected — click <span className="font-medium">Edit fields…</span> to choose properties for the pie chart.
-                          </div>
-                        ) : (
-                          <div className="flex flex-wrap gap-1.5 p-2 border rounded-md bg-muted/30">
-                            {inlineFields.map(name => (
-                              <span
-                                key={name}
-                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-background border text-xs"
-                              >
-                                <span className="font-mono">{name}</span>
-                                <button
-                                  type="button"
-                                  className="text-muted-foreground hover:text-destructive"
-                                  onClick={() => setInlineFields(prev => prev.filter(f => f !== name))}
-                                  aria-label={`Remove ${name}`}
-                                >
-                                  <X className="h-3 w-3" />
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </>
-                  ) : isTimeSeriesReady ? (
-                    <>
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                      />
-
-                      {chartConfig.traces && chartConfig.traces.length > 0 && (
-                        <div className="space-y-3">
-                          <Label className="text-sm font-medium">Trace Styling</Label>
-                          {chartConfig.traces.map((trace, i) => (
-                            <div key={i} className="flex items-center gap-2 text-sm">
-                              <span className="text-muted-foreground">{trace.name || `Trace ${i + 1}`}</span>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-xs ml-auto"
-                                onClick={() => setSelectedTraceIndex(i)}
-                              >
-                                Edit
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {selectedTrace && selectedTraceIndex !== null && (
-                        <TraceEditor
-                          trace={selectedTrace}
-                          traceIndex={selectedTraceIndex}
-                          columns={timeSeriesDates}
-                          hideYColumn
-                          onUpdate={(updatedTrace) => {
-                            const newTraces = [...(chartConfig.traces || [])];
-                            newTraces[selectedTraceIndex] = updatedTrace;
-                            setChartConfig({ ...chartConfig, traces: newTraces });
-                          }}
-                          onRemove={() => {
-                            const newTraces = [...(chartConfig.traces || [])];
-                            newTraces.splice(selectedTraceIndex, 1);
-                            setChartConfig({ ...chartConfig, traces: newTraces });
-                            setSelectedTraceIndex(null);
-                          }}
-                        />
-                      )}
-                    </>
-                  ) : isPixelValuesReady ? (
-                    <>
-                      {/* Simplified chart type selector for pixelValues - no pie/histogram */}
-                      <ChartTypeSelector
-                        config={chartConfig}
-                        onChange={setChartConfig}
-                      />
-
-                      {/* Trace styling only - no column pickers needed */}
-                      {chartConfig.traces && chartConfig.traces.length > 0 && (
-                        <div className="space-y-3">
-                          <Label className="text-sm font-medium">Trace Styling</Label>
-                          {chartConfig.traces.map((trace, i) => (
-                            <div key={i} className="flex items-center gap-2 text-sm">
-                              <span className="text-muted-foreground">{trace.name || `Trace ${i + 1}`}</span>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                className="text-xs ml-auto"
-                                onClick={() => setSelectedTraceIndex(i)}
-                              >
-                                Edit
-                              </Button>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-
-                      {selectedTrace && selectedTraceIndex !== null && (
-                        <TraceEditor
-                          trace={selectedTrace}
-                          traceIndex={selectedTraceIndex}
-                          columns={bandLabels}
-                          hideYColumn
-                          onUpdate={(updatedTrace) => {
-                            const newTraces = [...(chartConfig.traces || [])];
-                            newTraces[selectedTraceIndex] = updatedTrace;
-                            setChartConfig({ ...chartConfig, traces: newTraces });
-                          }}
-                          onRemove={() => {
-                            const newTraces = [...(chartConfig.traces || [])];
-                            newTraces.splice(selectedTraceIndex, 1);
-                            setChartConfig({ ...chartConfig, traces: newTraces });
-                            setSelectedTraceIndex(null);
-                          }}
-                        />
-                      )}
-                    </>
+                      <FieldValuesFieldList vectorSources={vectorSources} selected={inlineFields} onChange={setInlineFields} onDatasetChange={setFvDatasetIndex} />
                   ) : csvLoading ? (
                     <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                       <span className="h-6 w-6 border-2 border-primary border-t-transparent rounded-full animate-spin mb-2" />
@@ -1135,91 +1332,312 @@ export function ChartSourceForm({
                     <div className="flex flex-col items-center justify-center py-8 text-muted-foreground">
                       <span className="text-sm">No columns found. Please check the CSV URL.</span>
                     </div>
+                  ) : displayType === 'pie' ? (
+                    <PieEditor
+                      config={chartConfig}
+                      columns={availableColumns}
+                      numericColumns={numericColumns}
+                      onConfigChange={setChartConfig}
+                    />
+                  ) : displayType === 'histogram' ? (
+                    <HistogramEditor
+                      config={chartConfig}
+                      numericColumns={numericColumns}
+                      onConfigChange={setChartConfig}
+                    />
                   ) : (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2 rounded-md border px-3 py-2">
+                        <div>
+                          <Label htmlFor="sort-rows-by-x" className="text-sm">Sort rows by X</Label>
+                          <p className="text-xs text-muted-foreground">Order rows by the X column before plotting, useful when the file is not in date order.</p>
+                        </div>
+                        <Switch id="sort-rows-by-x" checked={sortRowsByXColumn} onCheckedChange={setSortRowsByXColumn} />
+                      </div>
+                      <CsvColumnPicker
+                        config={chartConfig}
+                        columns={availableColumns}
+                        numericColumns={numericColumns}
+                        onConfigChange={setChartConfig}
+                      />
+                    </div>
+                  )}
+                      </div>
+                    )}
+                  </TabsContent>
+
+                  {showExpressions && (
+                    <TabsContent value="expressions" className="mt-0 space-y-4">
+                      {sourceType === 'pixelValues' ? (
+                        <>
+                        <SpectralSeriesToggle config={chartConfig} onConfigChange={setChartConfig} />
+                        <ExpressionsEditor
+                          config={chartConfig}
+                          columns={['value', 'band']}
+                          chips={['value', 'band']}
+                          chipLabel="[value] is the pixel value, [band] the band number (from 1)"
+                          placeholder="[value] * 1000"
+                          presets={SPECTRAL_EXPRESSION_PRESETS}
+                          intro={<>Transforms every sampled band value; use <span className="font-mono">[value]</span> with <span className="font-mono">+ − × ÷</span> and brackets.</>}
+                          onConfigChange={setChartConfig}
+                        />
+                        </>
+                      ) : isTimeSeriesMode ? (
+                        <ExpressionsEditor
+                          config={chartConfig}
+                          columns={tsAliases.map(a => a.alias)}
+                          chips={Array.from({ length: Math.max(tsBandCount, 1) }, (_, k) => bandExpressionName(k + 1, tsBandNames))}
+                          chipLabel="Click a band to insert it ([4] also works)"
+                          placeholder={`(${bandExpressionRef(3, tsBandNames)} + ${bandExpressionRef(4, tsBandNames)}) / (${bandExpressionRef(4, tsBandNames)} - ${bandExpressionRef(3, tsBandNames)})`}
+                          presets={timeSeriesIndexPresets(Math.max(tsBandCount, 1), tsBandNames)}
+                          intro={<>Combines bands at each date with <span className="font-mono">+ − × ÷</span> and brackets. The Explorer samples every referenced band from each dated dataset.</>}
+                          onConfigChange={setChartConfig}
+                        />
+                      ) : (
+                        <ExpressionsEditor config={chartConfig} columns={availableColumns} onConfigChange={setChartConfig} />
+                      )}
+                    </TabsContent>
+                  )}
+
+                  {showErrorBarsTab && (
+                    <TabsContent value="errorbars" className="mt-0 space-y-4">
+                      <ErrorBarsEditor config={chartConfig} columns={numericColumns} onConfigChange={setChartConfig} />
+                    </TabsContent>
+                  )}
+
+                  <TabsContent value="styling" className="mt-0 space-y-4">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data Sources first.
+                      </p>
+                    ) : isFieldValuesMode ? (
+                      <>
+                        <ChartTypeSelector config={chartConfig} onChange={setChartConfig} restrictToPie />
+                        <PieStyleEditor
+                          config={chartConfig}
+                          onChange={setChartConfig}
+                          section="colors"
+                          hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                          fields={inlineFields}
+                          categories={categories}
+                        />
+                      </>
+                    ) : isTimeSeriesReady ? (
                     <>
-                      {/* Chart Type Selector */}
                       <ChartTypeSelector
                         config={chartConfig}
                         onChange={setChartConfig}
                       />
 
-                      {/* Conditional editors based on chart type */}
-                      {displayType === 'pie' ? (
-                        <PieEditor
-                          config={chartConfig}
-                          columns={availableColumns}
-                          numericColumns={numericColumns}
-                          onConfigChange={setChartConfig}
-                        />
-                      ) : displayType === 'histogram' ? (
-                        <HistogramEditor
-                          config={chartConfig}
-                          numericColumns={numericColumns}
-                          onConfigChange={setChartConfig}
-                        />
-                      ) : (
-                        <div className="flex gap-4">
-                          {/* Quick Add Panel for X/Y selection */}
-                          <div className="w-[40%]">
-                            <QuickAddPanel
-                              config={chartConfig}
-                              columns={availableColumns}
-                              selectedTraceIndex={selectedTraceIndex}
-                              onConfigChange={setChartConfig}
-                              onSelectTrace={setSelectedTraceIndex}
-                            />
-                          </div>
+                      {displayType === 'bar' && (
+                        <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
+                      )}
 
-                          {/* Trace Editor */}
-                          {selectedTrace && selectedTraceIndex !== null && (
-                            <div className="w-[60%]">
-                              <TraceEditor
-                                trace={selectedTrace}
-                                traceIndex={selectedTraceIndex}
-                                columns={availableColumns}
-                                onUpdate={(updatedTrace) => {
-                                  const newTraces = [...(chartConfig.traces || [])];
-                                  newTraces[selectedTraceIndex] = updatedTrace;
-                                  setChartConfig({ ...chartConfig, traces: newTraces });
-                                }}
-                                onRemove={() => {
-                                  const newTraces = [...(chartConfig.traces || [])];
-                                  newTraces.splice(selectedTraceIndex, 1);
-                                  setChartConfig({ ...chartConfig, traces: newTraces });
-                                  setSelectedTraceIndex(null);
-                                }}
-                              />
-                            </div>
-                          )}
-                        </div>
+                      {(chartConfig.traces?.length ?? 0) > 1 && (
+                        <TraceStyleSelector traces={chartConfig.traces || []} selectedIndex={stylingTraceIndex} onSelect={setSelectedTraceIndex} />
+                      )}
+                      {selectedTrace && stylingTraceIndex !== null && (
+                        <TraceEditor
+                          hideLegendToggle
+                          hideRemoveButton
+                          trace={selectedTrace}
+                          traceIndex={stylingTraceIndex}
+                          columns={timeSeriesDates}
+                          hideYColumn
+                          onUpdate={(updatedTrace) => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces[stylingTraceIndex] = updatedTrace;
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                          }}
+                          onRemove={() => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces.splice(stylingTraceIndex, 1);
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                            setSelectedTraceIndex(null);
+                          }}
+                        />
                       )}
                     </>
+                    ) : isPixelValuesReady ? (
+                    <>
+                      {/* Simplified chart type selector for pixelValues - no pie/histogram */}
+                      <ChartTypeSelector
+                        config={chartConfig}
+                        onChange={setChartConfig}
+                      />
+
+                      {displayType === 'bar' && (
+                        <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
+                      )}
+
+                      {/* Trace styling only - no column pickers needed */}
+                      {(chartConfig.traces?.length ?? 0) > 1 && (
+                        <TraceStyleSelector traces={chartConfig.traces || []} selectedIndex={stylingTraceIndex} onSelect={setSelectedTraceIndex} />
+                      )}
+                      {selectedTrace && stylingTraceIndex !== null && (
+                        <TraceEditor
+                          hideLegendToggle
+                          hideRemoveButton
+                          trace={selectedTrace}
+                          traceIndex={stylingTraceIndex}
+                          columns={bandLabels}
+                          hideYColumn
+                          onUpdate={(updatedTrace) => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces[stylingTraceIndex] = updatedTrace;
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                          }}
+                          onRemove={() => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces.splice(stylingTraceIndex, 1);
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                            setSelectedTraceIndex(null);
+                          }}
+                        />
+                      )}
+                    </>
+                    ) : (
+                      <>
+                        <ChartTypeSelector config={chartConfig} onChange={setChartConfig} />
+                        {displayType === 'bar' && (
+                          <BarLayoutControls config={chartConfig} onChange={setChartConfig} />
+                        )}
+                        {displayType !== 'pie' && displayType !== 'histogram' && (
+                          (chartConfig.traces?.length ?? 0) === 0 ? (
+                            <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                              Switch on at least one column in Data Sources to style it here.
+                            </p>
+                          ) : (
+                            <div className="space-y-3">
+                              <div className="space-y-1">
+                                <Label className="text-sm font-medium">Traces</Label>
+                              </div>
+                              <TraceStyleSelector
+                                traces={chartConfig.traces || []}
+                                selectedIndex={stylingTraceIndex}
+                                onSelect={(i) => { setErrorBarStyleIndex(null); setSelectedTraceIndex(i); }}
+                                showErrorBars
+                                selectedErrorBarIndex={errorBarStyleTrace ? errorBarStyleIndex : null}
+                                onSelectErrorBars={setErrorBarStyleIndex}
+                              />
+                              {errorBarStyleTrace && errorBarStyleIndex !== null && (
+                                <>
+                                  <p className="text-sm font-medium border-t pt-2">Error bars for <span className="font-mono text-xs">{String(errorBarStyleTrace.name || errorBarStyleTrace.y || `Trace ${errorBarStyleIndex + 1}`)}</span></p>
+                                  <ErrorBarStyleEditor
+                                    trace={errorBarStyleTrace}
+                                    onUpdate={(t) => {
+                                      const newTraces = [...(chartConfig.traces || [])];
+                                      newTraces[errorBarStyleIndex] = t;
+                                      setChartConfig({ ...chartConfig, traces: newTraces });
+                                    }}
+                                  />
+                                </>
+                              )}
+                              {!errorBarStyleTrace && selectedTrace && stylingTraceIndex !== null && (
+                                <div className="flex items-center justify-between gap-2 border-t pt-2">
+                                  <p className="text-sm font-medium">Styling for <span className="font-mono text-xs">{String(selectedTrace.name || selectedTrace.y || `Trace ${stylingTraceIndex + 1}`)}</span></p>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    title="Remove this trace"
+                                    onClick={() => {
+                                      const newTraces = [...(chartConfig.traces || [])];
+                                      newTraces.splice(stylingTraceIndex, 1);
+                                      setChartConfig({ ...chartConfig, traces: newTraces });
+                                      setSelectedTraceIndex(null);
+                                    }}
+                                    className="text-destructive h-7 w-7 p-0"
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              )}
+                              {!errorBarStyleTrace && selectedTrace && stylingTraceIndex !== null && (
+                        <TraceEditor
+                          hideLegendToggle
+                          hideRemoveButton
+                          trace={selectedTrace}
+                          traceIndex={stylingTraceIndex}
+                          columns={availableColumns}
+                          hideYColumn={typeof selectedTrace.expression === 'string'}
+                          onUpdate={(updatedTrace) => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces[stylingTraceIndex] = updatedTrace;
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                          }}
+                          onRemove={() => {
+                            const newTraces = [...(chartConfig.traces || [])];
+                            newTraces.splice(stylingTraceIndex, 1);
+                            setChartConfig({ ...chartConfig, traces: newTraces });
+                            setSelectedTraceIndex(null);
+                          }}
+                        />
+                              )}
+                            </div>
+                          )
+                        )}
+                      </>
+                    )}
+                  </TabsContent>
+
+                  <TabsContent value="options" className="mt-0">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data Sources first.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {displayType === 'pie' ? (
+                          <PieStyleEditor
+                            config={chartConfig}
+                            onChange={setChartConfig}
+                            section="options"
+                            hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
+                          />
+                        ) : isBarChart(chartConfig) && (
+                          <BarOptionsEditor config={chartConfig} onChange={setChartConfig} />
+                        )}
+                        <TraceFilterEditor config={chartConfig} onChange={setChartConfig} />
+                      </div>
+                    )}
+                  </TabsContent>
+
+                  {displayType !== 'pie' && (
+                  <TabsContent value="axes" className="mt-0">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data Sources first.
+                      </p>
+                    ) : (
+                      <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
+                    )}
+                  </TabsContent>
                   )}
-                </CollapsibleContent>
-              </Collapsible>
-            )}
 
-            {/* Chart Settings Section (axes + legend) - hidden for pie charts */}
-            {showConfig && displayType !== 'pie' && (
-              <Collapsible open={settingsOpen} onOpenChange={setSettingsOpen}>
-                <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                  {settingsOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="font-medium">Legend and Axis Settings</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-4">
-                  <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} />
-                </CollapsibleContent>
-              </Collapsible>
-            )}
+                  <TabsContent value="legend" className="mt-0">
+                    {!showConfig ? (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        Set up the data in Data Sources first.
+                      </p>
+                    ) : (
+                      <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="legend" />
+                    )}
+                  </TabsContent>
 
-            {/* Preview Section */}
-            {showPreview && (
-              <Collapsible open={previewOpen} onOpenChange={setPreviewOpen}>
-                <CollapsibleTrigger className="flex items-center gap-2 w-full py-2 px-3 bg-muted/50 rounded-lg hover:bg-muted">
-                  {previewOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
-                  <span className="font-medium">Preview</span>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-4">
+                  <TabsContent value="advanced" className="mt-0 space-y-4">
+                    {isTimeSeriesMode ? (
+                      <TimeSeriesSamplingOptions value={tsSampling} onChange={setTsSampling} />
+                    ) : (
+                      <p className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                        This chart type has no advanced settings.
+                      </p>
+                    )}
+                  </TabsContent>
+                </div>
+
+                <div className="min-w-0 lg:sticky lg:top-0 self-start space-y-2">
+                  <Label className="text-sm font-medium">Preview</Label>
+                  {showPreview ? (
                   <div className="border rounded-lg p-4 bg-background">
                     {sampleLoading && isPixelValuesReady ? (
                       <div className="flex flex-col items-center justify-center h-64 text-muted-foreground">
@@ -1235,15 +1653,36 @@ export function ChartSourceForm({
                             subtitle: chartSubtitle || chartConfig.subtitle,
                             ...(sourceType === 'pixelValues' ? { sources: [{ type: 'pixelValues' as const }] } : {}),
                             ...(sourceType === 'fieldValues' ? { sources: [{ type: 'inline' as const, fields: inlineFields }] } : {}),
-                            ...(sourceType === 'pixelTimeSeries' ? { sources: [{ type: 'pixelTimeSeries' as const, bandIndex: timeSeriesBandIndex }] } : {})
+                            ...(sourceType === 'pixelTimeSeries' ? { sources: [{ type: 'pixelTimeSeries' as const }] } : {}),
+                            ...(sourceType !== 'pixelValues' && sourceType !== 'fieldValues' && sourceType !== 'pixelTimeSeries'
+                              ? { sources: [{ ...(chartConfig.sources?.[0] ?? { type: 'externalURL' as const }), sortRows: sortRowsByXColumn ? 'x' as const : undefined }] }
+                              : {})
                           }}
                           data={parsedData}
                           sampleData={samplePixelValues || undefined}
-                          sampleXLabels={isTimeSeriesReady ? timeSeriesDates : undefined}
+                          sampleXLabels={isTimeSeriesReady ? (tsSample?.dates ?? timeSeriesDates) : undefined}
+                          sampleSeries={isTimeSeriesReady ? tsSample?.values : undefined}
+                          sampleBandNames={tsBandNames}
+                          categories={categories}
+                          inlineValues={isFieldValuesMode ? fvValues?.values : undefined}
                         />
-                        {isTimeSeriesReady && (
+                        {isFieldValuesMode && fvUrl && (
+                          <FeatureSampleNavigator index={fvIndex} count={fvSample?.features.length ?? 0} truncated={!!fvSample?.truncated}
+                            label={featureLabel(fvFeature, fvIndex)} missing={fvValues?.missing ?? 0} loading={fvLoading} error={fvError} onChange={setFvIndex} />
+                        )}
+                        {isTimeSeriesReady && tsSampleProgress && (
                           <p className="text-xs text-muted-foreground text-center mt-1 italic">
-                            Placeholder values — the Explorer samples band {timeSeriesBandIndex + 1} at the clicked location for each date
+                            Sampling {tsSampleProgress.done}/{tsSampleProgress.total} dates… preview shows placeholder values until done
+                          </p>
+                        )}
+                        {isTimeSeriesReady && !tsSampleProgress && tsSample && (
+                          <p className="text-xs text-muted-foreground text-center mt-1 italic">
+                            Sample data from the centre pixel{tsSample.dates.length < timeSeriesDates.length ? ` on ${tsSample.dates.length} of ${timeSeriesDates.length} dates` : ''} — the Explorer samples the clicked location on every date
+                          </p>
+                        )}
+                        {isTimeSeriesReady && !tsSampleProgress && !tsSample && (
+                          <p className="text-xs text-destructive text-center mt-1">
+                            Could not fetch sample pixel data. Preview shows placeholder values.
                           </p>
                         )}
                         {isPixelValuesReady && samplePixelValues && (
@@ -1259,24 +1698,53 @@ export function ChartSourceForm({
                       </>
                     )}
                   </div>
-                </CollapsibleContent>
-              </Collapsible>
-            )}
+                  ) : (
+                    <div className="flex items-center justify-center h-64 border border-dashed rounded-lg text-sm text-muted-foreground text-center p-4">
+                      The preview appears once the data is set up in Data Sources.
+                    </div>
+                  )}
+                </div>
+              </div>
+            </Tabs>
 
-            {/* Actions */}
-            <div className="flex justify-end gap-2 pt-4">
-              <Button type="button" variant="outline" onClick={handleCancel}>
-                <X className="h-4 w-4 mr-2" />
-                Cancel
-              </Button>
-              <Button type="submit">
-                <Save className="h-4 w-4 mr-2" />
-                {isEditing ? 'Update Chart' : 'Add Chart'}
-              </Button>
+            <div className="flex justify-end gap-2 pt-4 border-t">
+                <Button type="button" variant="outline" onClick={handleCancel}>
+                  <X className="h-4 w-4 mr-2" />
+                  Cancel
+                </Button>
+                <Button type="submit">
+                  <Save className="h-4 w-4 mr-2" />
+                  {isEditing ? 'Update Chart' : 'Add Chart'}
+                </Button>
             </div>
           </form>
         </CardContent>
       </Card>
+
+      {/* Service picker: step 1 chooses the service, step 2 (below) browses it */}
+      <ServicePickerDialog open={servicePickerOpen} onOpenChange={(open) => {
+        setServicePickerOpen(open);
+        if (!open) returnToDirectUrl();
+      }}>
+        <ServicePickerContent className="max-w-2xl max-h-[80vh] flex flex-col" onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          if (!selectedServiceForModal) directUrlButtonRef.current?.focus();
+        }}>
+          <ServicePickerHeader>
+            <ServicePickerTitle>Select a service</ServicePickerTitle>
+            <ServicePickerDescription>Choose a service, then pick a CSV file to fill in the CSV URL.</ServicePickerDescription>
+          </ServicePickerHeader>
+          <div className="overflow-y-auto pr-1 -mr-1">
+            {services.length > 0 ? (
+              <ServiceCardList services={services} onServiceSelect={handleServiceSelect} />
+            ) : (
+              <div className="text-sm text-muted-foreground p-4 border border-dashed rounded-lg text-center">
+                No services configured. Add a service in the Services menu.
+              </div>
+            )}
+          </div>
+        </ServicePickerContent>
+      </ServicePickerDialog>
 
       {/* Service Selection Modal */}
       {selectedServiceForModal && (
@@ -1284,6 +1752,10 @@ export function ChartSourceForm({
           service={selectedServiceForModal}
           isOpen={showServiceModal}
           onClose={handleServiceModalClose}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            directUrlButtonRef.current?.focus();
+          }}
           onSelect={handleServiceModalSelection}
           allowedFormats={['csv']}
           sourceContext="chart"
@@ -1298,14 +1770,6 @@ export function ChartSourceForm({
         onSave={setBandLabels}
       />
 
-      {/* Field Selector Dialog (Field Values pie charts) */}
-      <FieldSelectorDialog
-        open={fieldDialogOpen}
-        onOpenChange={setFieldDialogOpen}
-        vectorSources={vectorSources}
-        selectedFields={inlineFields}
-        onSave={setInlineFields}
-      />
     </>
   );
 }

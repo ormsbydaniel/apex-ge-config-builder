@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { DataSource, DataSourceItem, LayerType, isDataSourceItemArray, TimeframeType } from '@/types/config';
 import { ChartConfig } from '@/types/chart';
+import { duplicateChartConfig } from '@/utils/charts/duplicateChart';
 import { createLayerActionHandlers } from '@/utils/layerActions';
 import { PositionValue, getDefaultPosition, isValidPosition, requiresPosition } from '@/utils/positionUtils';
 import { cloneDonorLayer } from '@/utils/donorImport';
@@ -604,6 +605,20 @@ export const useLayerOperations = ({
     });
   }, [config.sources, updateLayer, toast]);
 
+  const duplicateChart = useCallback((layerIndex: number, chartIndex: number) => {
+    const layer = config.sources[layerIndex];
+    const original = layer?.charts?.[chartIndex];
+    if (!layer || !original) return;
+    const copy = duplicateChartConfig(original, chartIndex);
+    const updatedCharts = [...layer.charts!];
+    updatedCharts.splice(chartIndex + 1, 0, copy);
+    updateLayer(layerIndex, { ...layer, charts: updatedCharts });
+    toast({
+      title: "Chart Duplicated",
+      description: `"${copy.title}" has been added below the original.`,
+    });
+  }, [config.sources, updateLayer, toast]);
+
   const updateChart = useCallback((layerIndex: number, chartIndex: number, chart: ChartConfig) => {
     const layer = config.sources[layerIndex];
     if (!layer || !layer.charts) return;
@@ -701,6 +716,7 @@ export const useLayerOperations = ({
     // Chart operations
     addChart,
     removeChart,
+    duplicateChart,
     updateChart,
     
     // Layer actions (from utility)

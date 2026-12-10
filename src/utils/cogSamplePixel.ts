@@ -4,6 +4,8 @@ export interface SamplePixelResult {
   bandValues: number[];
   bandCount: number;
   source: string; // 'center' or description
+  /** Map coordinate (in the file's CRS) of the sampled pixel, when georeferenced. */
+  point?: [number, number];
 }
 
 /**
@@ -13,7 +15,7 @@ export interface SamplePixelResult {
  *
  * Timeout: 10 seconds with AbortController for physical request cancellation.
  */
-export async function fetchCogCenterPixel(url: string): Promise<SamplePixelResult> {
+export async function fetchCogCenterPixel(url: string, point?: [number, number]): Promise<SamplePixelResult> {
   const abortController = new AbortController();
   const timeout = setTimeout(() => abortController.abort(), 10000);
 
@@ -42,8 +44,21 @@ export async function fetchCogCenterPixel(url: string): Promise<SamplePixelResul
     const samplesPerPixel = bestImage.fileDirectory.SamplesPerPixel || 1;
 
     // Read a 1x1 window from the center
-    const cx = Math.floor(width / 2);
-    const cy = Math.floor(height / 2);
+    // When a map coordinate is given (same CRS), sample there so every date shares one location.
+    let cx = Math.floor(width / 2);
+    let cy = Math.floor(height / 2);
+    let sampled: [number, number] | undefined;
+    try {
+      const [minX, minY, maxX, maxY] = bestImage.getBoundingBox();
+      if (point) {
+        const px = Math.floor(((point[0] - minX) / (maxX - minX)) * width);
+        const py = Math.floor(((maxY - point[1]) / (maxY - minY)) * height);
+        if (px >= 0 && px < width && py >= 0 && py < height) { cx = px; cy = py; sampled = point; }
+      }
+      if (!sampled) sampled = [minX + ((cx + 0.5) / width) * (maxX - minX), maxY - ((cy + 0.5) / height) * (maxY - minY)];
+    } catch {
+      // Not georeferenced: keep the pixel centre.
+    }
 
     const rasters = await bestImage.readRasters({
       window: [cx, cy, cx + 1, cy + 1],
@@ -60,6 +75,7 @@ export async function fetchCogCenterPixel(url: string): Promise<SamplePixelResul
       bandValues,
       bandCount: samplesPerPixel,
       source: 'center',
+      point: sampled,
     };
   } catch (err) {
     if (abortController.signal.aborted) {

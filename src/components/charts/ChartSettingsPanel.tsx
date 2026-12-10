@@ -9,9 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 interface ChartSettingsPanelProps {
   config: ChartConfig;
   onChange: (config: ChartConfig) => void;
+  /** Which part to show; defaults to axes and legend together. */
+  section?: 'all' | 'axes' | 'legend';
 }
 
-export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps) {
+export function ChartSettingsPanel({ config, onChange, section = 'all' }: ChartSettingsPanelProps) {
   const updateLayout = (updates: Partial<ChartLayout>) => {
     onChange({ ...config, layout: { ...config.layout, ...updates } });
   };
@@ -51,9 +53,15 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
 
   const isPie = config.traces?.[0]?.type === 'pie' || (config as any).chartType === 'pie';
 
+  const showAxes = section !== 'legend' && !isPie;
+  const showLegend = section !== 'axes';
+  const gridCols = section === 'legend' || isPie
+    ? 'grid-cols-1'
+    : section === 'axes' ? 'grid-cols-1' : 'grid-cols-[1fr_auto_1fr_auto_1fr]';
+
   return (
-    <div className={`grid ${isPie ? 'grid-cols-1' : 'grid-cols-[1fr_auto_1fr_auto_1fr]'} gap-3 pt-2`}>
-      {!isPie && <>
+    <div className={`grid ${gridCols} gap-3 pt-2`}>
+      {showAxes && <>
       {/* X-Axis */}
       <div className="space-y-1.5">
         <Label className="text-xs font-medium">X-Axis</Label>
@@ -128,7 +136,7 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
         </div>
       </div>
 
-      <div className="w-px bg-border" />
+      <div className={section === 'axes' ? 'h-px bg-border my-1' : 'w-px bg-border'} />
 
       {/* Y-Axis */}
       <div className="space-y-1.5">
@@ -175,10 +183,10 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
         </div>
       </div>
 
-      <div className="w-px bg-border" />
+      {showLegend && <div className="w-px bg-border" />}
       </>}
 
-      <div className="space-y-1.5">
+      {showLegend && <div className="space-y-1.5">
         <div className="flex items-center gap-2">
           <Label className="text-xs font-medium">Legend</Label>
           <Switch checked={config.layout?.showlegend !== false} onCheckedChange={(checked) => updateLayout({ showlegend: checked })} className="scale-75" />
@@ -217,7 +225,32 @@ export function ChartSettingsPanel({ config, onChange }: ChartSettingsPanelProps
             </div>
           </>
         )}
-      </div>
+        {section === 'legend' && config.layout?.showlegend !== false && (config.traces?.length ?? 0) > 0 && !isPie && (
+          <div className="space-y-1.5 pt-3">
+            <Label className="text-xs font-medium">Series shown in legend</Label>
+            <div className="border rounded-md divide-y">
+              {config.traces!.map((trace, i) => (
+                <label key={i} className="flex items-center justify-between gap-3 px-3 py-1.5 text-xs cursor-pointer hover:bg-muted/50">
+                  <span className="flex items-center gap-2 min-w-0">
+                    <span className="h-2.5 w-2.5 rounded-full border shrink-0" style={{ backgroundColor: (trace.type === 'bar' ? trace.marker?.color || trace.line?.color : trace.line?.color || trace.marker?.color) as string | undefined }} />
+                    <span className="truncate">{trace.name || trace.y || `Series ${i + 1}`}</span>
+                  </span>
+                  <Switch
+                    checked={trace.showlegend !== false}
+                    onCheckedChange={(showlegend) => {
+                      const traces = [...(config.traces || [])];
+                      traces[i] = { ...trace, showlegend };
+                      onChange({ ...config, traces });
+                    }}
+                    className="scale-75 origin-right"
+                    aria-label={`Show ${trace.name || trace.y || `series ${i + 1}`} in legend`}
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>}
     </div>
   );
 }
