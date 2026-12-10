@@ -38,7 +38,7 @@ const TraceLineSchema = z.object({
 // Chart trace marker schema (also stores bar fill, border, and opacity)
 const TraceMarkerSchema = z.object({
   size: z.number().optional(),
-  color: z.string().optional(),
+  color: z.union([z.string(), z.array(z.string())]).optional(),
   symbol: z.string().optional(),
   opacity: z.number().min(0).max(1).optional(),
   line: z.object({
@@ -61,6 +61,23 @@ const ErrorBarSchema = z.object({
   width: z.number().nonnegative().optional(),
 }).passthrough();
 
+const TraceFilterGroupSchema = {
+  groupAs: z.string().trim().min(1).optional(),
+  color: z.string().trim().min(1).optional(),
+};
+
+export const ChartTraceFilterSchema = z.object({
+  exclude: z.object({ values: z.union([z.number().finite(), z.array(z.number().finite())]) }).strict().optional(),
+  below: z.object({
+    value: z.number().finite().optional(),
+    percent: z.number().finite().min(0).max(100).optional(),
+    ...TraceFilterGroupSchema,
+  }).strict().refine(rule => (rule.value !== undefined) !== (rule.percent !== undefined), {
+    message: 'Choose exactly one threshold: value or percent',
+  }).optional(),
+  maxItems: z.object({ count: z.number().int().positive(), ...TraceFilterGroupSchema }).strict().optional(),
+}).strict();
+
 // Chart trace schema
 const ChartTraceSchema = z.object({
   y: z.string().optional(),
@@ -77,6 +94,7 @@ const ChartTraceSchema = z.object({
   error_y: ErrorBarSchema.optional(), // Plotly error bars; array/arrayminus name CSV columns
   textposition: z.enum(['inside', 'outside', 'auto', 'none']).optional(),
   texttemplate: z.string().optional(),
+  filter: ChartTraceFilterSchema.optional(),
 }).passthrough();
 
 // Chart font schema

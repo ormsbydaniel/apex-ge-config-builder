@@ -35,7 +35,7 @@ export interface TraceLine {
 // Trace marker styling  
 export interface TraceMarker {
   size?: number;
-  color?: string;
+  color?: string | string[];
   symbol?: string;
   opacity?: number;
   line?: {
@@ -75,6 +75,17 @@ export interface ErrorBarConfig {
   [key: string]: unknown;
 }
 
+export interface TraceFilterGroup {
+  groupAs?: string;
+  color?: string;
+}
+
+export interface ChartTraceFilter {
+  exclude?: { values: number | number[] };
+  below?: TraceFilterGroup & ({ value: number; percent?: never } | { percent: number; value?: never });
+  maxItems?: TraceFilterGroup & { count: number };
+}
+
 // Individual trace configuration
 export interface ChartTrace {
   y?: string;  // Optional due to Zod passthrough behavior
@@ -96,6 +107,7 @@ export interface ChartTrace {
   /** Native Plotly data-label placement and template (used by bar and pie traces). */
   textposition?: 'inside' | 'outside' | 'auto' | 'none';
   texttemplate?: string;
+  filter?: ChartTraceFilter;
   [key: string]: unknown;
 }
 

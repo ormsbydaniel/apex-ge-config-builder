@@ -40,6 +40,7 @@ import { PlotlyChartViewer } from '@/components/charts/PlotlyChartViewer';
 import { ChartSettingsPanel } from '@/components/charts/ChartSettingsPanel';
 import { BarLayoutControls } from '@/components/charts/BarLayoutControls';
 import { BarOptionsEditor } from '@/components/charts/BarOptionsEditor';
+import { TraceFilterEditor } from '@/components/charts/TraceFilterEditor';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { fetchAndParseCSV } from '@/utils/csvParser';
 import { fetchCogHeaderMetadata } from '@/utils/cogMetadata';
@@ -569,7 +570,7 @@ export function ChartSourceForm({
           values: firstTrace?.y || '',
           hole: 0
         },
-        traces: undefined
+        traces: firstTrace?.filter ? [{ type: 'pie', y: firstTrace.y, filter: firstTrace.filter }] : undefined
       });
     } else if (newType === 'histogram') {
       // Convert to histogram
@@ -592,6 +593,7 @@ export function ChartSourceForm({
           x: chartConfig.pie.labels,
           traces: [{
             y: chartConfig.pie.values,
+            ...(chartConfig.traces?.[0]?.filter ? { filter: chartConfig.traces[0].filter } : {}),
             type: newType === 'bar' ? 'bar' : 'scatter',
             mode: newType === 'bar' ? undefined : 'lines',
             fill: newType === 'area' ? 'tozeroy' : undefined
@@ -810,8 +812,15 @@ export function ChartSourceForm({
       subtitle: chartSubtitle.trim() || undefined,
       sources: [chartSource]
     };
-    // CSV pie styling belongs on `pie`; drop trace-only options left by the old editor.
-    if (displayType === 'pie') delete finalConfig.traces;
+    // CSV pie presentation stays on `pie`; only the agreed filter belongs to its trace.
+    if (displayType === 'pie') {
+      const filter = chartConfig.traces?.[0]?.filter;
+      if (filter) {
+        finalConfig.x = chartConfig.pie?.labels;
+        finalConfig.traces = [{ type: 'pie', y: chartConfig.pie?.values, filter }];
+      }
+      else delete finalConfig.traces;
+    }
 
     // Clear unsaved changes flag
     dispatch({
@@ -1576,18 +1585,22 @@ export function ChartSourceForm({
                         Set up the data in Data Sources first.
                       </p>
                     ) : displayType === 'pie' ? (
+                      <div className="space-y-3">
                       <PieStyleEditor
                         config={chartConfig}
                         onChange={setChartConfig}
                         section="options"
                         hasCategoryColors={!!matchCategoryColors(inlineFields, categories)}
                       />
+                      <TraceFilterEditor config={chartConfig} onChange={setChartConfig} />
+                      </div>
                     ) : (
                       <div className="space-y-3">
                         {isBarChart(chartConfig) && (
                           <BarOptionsEditor config={chartConfig} onChange={setChartConfig} />
                         )}
                         <ChartSettingsPanel config={chartConfig} onChange={setChartConfig} section="axes" />
+                        <TraceFilterEditor config={chartConfig} onChange={setChartConfig} />
                       </div>
                     )}
                   </TabsContent>

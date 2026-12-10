@@ -48,7 +48,8 @@ export function getContrastColor(hexColor: string): string {
 /**
  * Extract hex color from rgba or hex string
  */
-export function extractHexColor(color: string | undefined, fallback = '#2563eb'): string {
+export function extractHexColor(color: string | string[] | undefined, fallback = '#2563eb'): string {
+  if (Array.isArray(color)) color = color[0];
   if (!color) return fallback;
   if (color.startsWith('#')) return color;
   const rgbaMatch = color.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
@@ -64,7 +65,8 @@ export function extractHexColor(color: string | undefined, fallback = '#2563eb')
 /**
  * Extract opacity from rgba color string
  */
-export function extractOpacity(color: string | undefined, fallback = 0.3): number {
+export function extractOpacity(color: string | string[] | undefined, fallback = 0.3): number {
+  if (Array.isArray(color)) color = color[0];
   if (!color) return fallback;
   const rgbaMatch = color.match(/rgba?\([^,]+,\s*[^,]+,\s*[^,]+,\s*([0-9.]+)\)/);
   return rgbaMatch ? parseFloat(rgbaMatch[1]) : fallback;

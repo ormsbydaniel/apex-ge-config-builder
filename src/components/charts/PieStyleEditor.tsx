@@ -28,7 +28,7 @@ export function PieStyleEditor({ config, onChange, section, hasCategoryColors, f
   const update = (patch: Record<string, unknown>) => {
     const next = { ...trace, ...patch };
     if (isCsvPie) {
-      onChange({ ...config, pie: next, traces: undefined });
+      onChange({ ...config, pie: next });
       return;
     }
     next.y = 'value';

@@ -13,6 +13,7 @@ import { ParsedCSVData } from '@/utils/csvParser';
 import { applyBarLayout, buildSeriesTrace } from '@/utils/charts/plotlySeries';
 import { timeSeriesTraceValues } from '@/utils/charts/timeSeriesSample';
 import { evaluateExpressionColumn, evaluateSpectralExpression } from '@/utils/charts/expression';
+import { applyTraceFilter, pinFilterBuckets } from '@/utils/charts/traceFilter';
 
 /**
  * Convert date string from DD-MM-YYYY format to YYYY-MM-DD (ISO format)
@@ -50,7 +51,7 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
   const isPixelTimeSeries = config.sources?.[0]?.type === 'pixelTimeSeries';
   const isInline = config.sources?.[0]?.type === 'inline';
 
-  const { plotData, layout, isValid, message } = useMemo(() => {
+  const preview = useMemo(() => {
     // Inline (Field Values): synthesize data from sources[0].fields
     let workingData: ParsedCSVData = data;
     if (isInline) {
@@ -308,6 +309,23 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
 
     return { plotData: plotTraces, layout: chartLayout, isValid: true, message: '' };
   }, [config, data, height, sampleData, sampleXLabels, sampleSeries, sampleBandNames, categories, inlineValues, isPixelValues, isPixelTimeSeries, isInline]);
+
+  const { plotData, layout, isValid, message } = useMemo(() => {
+    const filtered = preview.plotData.map((trace, index) => {
+      const saved = config.traces?.[index];
+      return applyTraceFilter({ ...trace,
+        ...(saved?.hovertemplate !== undefined ? { hovertemplate: saved.hovertemplate } : {}),
+        ...(saved?.customdata !== undefined ? { customdata: saved.customdata } : {}),
+      }, saved?.filter, { pixel: isPixelValues || isPixelTimeSeries, categories, traceIndex: index });
+    });
+    const filteredLayout = { ...preview.layout };
+    pinFilterBuckets(filtered, filteredLayout);
+    const hasValues = filtered.some(trace => (trace.type === 'pie' ? trace.values : trace.type === 'histogram' ? trace.x : trace.y)?.length > 0);
+    return { ...preview, plotData: filtered, layout: filteredLayout,
+      isValid: preview.isValid && hasValues,
+      message: preview.isValid && !hasValues ? 'No values remain after filtering' : preview.message,
+    };
+  }, [preview, config.traces, isPixelValues, isPixelTimeSeries, categories]);
 
   if (!isValid) {
     return (
