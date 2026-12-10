@@ -1,6 +1,6 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor, cleanup } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ChartSourceForm } from '../ChartSourceForm';
 
 const { dispatch, toast } = vi.hoisted(() => ({ dispatch: vi.fn(), toast: vi.fn() }));
@@ -25,7 +25,17 @@ vi.mock('../ServiceSelectionModals', () => ({
   </div>,
 }));
 
-afterEach(cleanup);
+beforeEach(() => {
+  vi.stubGlobal('ResizeObserver', class {
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+  });
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 function openEditor() {
   render(<ChartSourceForm
@@ -35,6 +45,38 @@ function openEditor() {
   />);
   fireEvent.mouseDown(screen.getByRole('tab', { name: 'Data Sources' }), { button: 0, ctrlKey: false });
 }
+
+describe('CSV pie options', () => {
+  it('saves options on the CSV pie settings and removes stray trace options', () => {
+    const onAddChart = vi.fn();
+    render(<ChartSourceForm
+      services={[]}
+      editingChart={{
+        chartType: 'pie',
+        pie: { labels: 'category', values: 'amount' },
+        traces: [{ y: 'value', type: 'pie', textposition: 'outside' }],
+        sources: [{ type: 'externalURL', url: 'https://example.com/data.csv', format: 'csv' }],
+      }}
+      onAddChart={onAddChart}
+      onCancel={vi.fn()}
+    />);
+
+    fireEvent.mouseDown(screen.getByRole('tab', { name: 'Options' }), { button: 0, ctrlKey: false });
+    fireEvent.click(screen.getByRole('switch', { name: 'Sort largest first' }));
+    fireEvent.change(screen.getByRole('spinbutton', { name: 'Border width' }), { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Add Chart' }));
+
+    expect(onAddChart).toHaveBeenCalledOnce();
+    const saved = onAddChart.mock.calls[0][0];
+    expect(saved.pie).toMatchObject({
+      labels: 'category',
+      values: 'amount',
+      sort: false,
+      marker: { line: { width: 3 } },
+    });
+    expect(saved.traces).toBeUndefined();
+  });
+});
 
 describe('CSV service browsing returns to Direct URL', () => {
   it('fills the selected URL and restores Direct URL focus', async () => {

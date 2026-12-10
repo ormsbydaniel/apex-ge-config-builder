@@ -196,13 +196,14 @@ export function PlotlyChartViewer({ config, data, height = 400, sampleData, samp
         type: 'pie',
         labels,
         values,
-        hole: pieConfig.hole || 0,
-        textinfo: pieConfig.textinfo || 'percent',
+        ...pieTraceProps({
+          ...pieConfig,
+          marker: {
+            ...(pieConfig.marker || {}),
+            ...(pieConfig.colors ? { colors: pieConfig.colors } : {}),
+          },
+        }, []),
       };
-
-      if (pieConfig.colors) {
-        trace.marker = { colors: pieConfig.colors };
-      }
 
       const pieLayout: any = {
         height: config.layout?.height || height,

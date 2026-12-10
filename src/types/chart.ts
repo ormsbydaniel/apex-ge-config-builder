@@ -159,7 +159,10 @@ export interface ChartPie {
   values?: string;  // Optional due to Zod passthrough behavior
   hole?: number;
   textinfo?: string;
+  textposition?: 'inside' | 'outside' | 'auto' | 'none';
+  sort?: boolean;
   colors?: string[];
+  marker?: TraceMarker;
   [key: string]: unknown;
 }
 

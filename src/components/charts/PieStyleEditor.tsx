@@ -19,13 +19,19 @@ interface PieStyleEditorProps {
   categories?: Category[];
 }
 
-/** Styling for Field Values pie charts; values live on traces[0], which the Explorer passes to Plotly. */
+/** Pie styling for Field Values traces and CSV pie configuration, matching each source's saved contract. */
 export function PieStyleEditor({ config, onChange, section, hasCategoryColors, fields = [], categories }: PieStyleEditorProps) {
-  const trace: any = config.traces?.[0] || { y: 'value' };
+  const isCsvPie = !!config.pie && config.sources?.[0]?.type !== 'inline';
+  const trace: any = isCsvPie ? config.pie : config.traces?.[0] || { y: 'value' };
   const line = trace.marker?.line || {};
 
   const update = (patch: Record<string, unknown>) => {
-    const next = { ...trace, ...patch, y: 'value' };
+    const next = { ...trace, ...patch };
+    if (isCsvPie) {
+      onChange({ ...config, pie: next, traces: undefined });
+      return;
+    }
+    next.y = 'value';
     const rest = (config.traces || []).slice(1);
     onChange({ ...config, traces: [next, ...rest] });
   };

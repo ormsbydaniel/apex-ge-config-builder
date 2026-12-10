@@ -19,7 +19,7 @@ export function matchCategoryColors(fields: string[], categories?: Category[]): 
 export type PieTraceStyle = Pick<ChartTrace, any> & {
   hole?: number;
   textinfo?: string;
-  textposition?: 'auto' | 'inside' | 'outside';
+  textposition?: 'auto' | 'inside' | 'outside' | 'none';
   sort?: boolean;
   marker?: { line?: { color?: string; width?: number }; [k: string]: unknown };
 };

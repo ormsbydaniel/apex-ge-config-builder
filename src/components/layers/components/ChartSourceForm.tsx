@@ -810,6 +810,8 @@ export function ChartSourceForm({
       subtitle: chartSubtitle.trim() || undefined,
       sources: [chartSource]
     };
+    // CSV pie styling belongs on `pie`; drop trace-only options left by the old editor.
+    if (displayType === 'pie') delete finalConfig.traces;
 
     // Clear unsaved changes flag
     dispatch({

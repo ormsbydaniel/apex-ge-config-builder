@@ -133,7 +133,10 @@ const ChartPieSchema = z.object({
   values: z.string().optional(),  // Optional for flexibility
   hole: z.number().optional(),
   textinfo: z.string().optional(),
+  textposition: z.enum(['inside', 'outside', 'auto', 'none']).optional(),
+  sort: z.boolean().optional(),
   colors: z.array(z.string()).optional(),
+  marker: TraceMarkerSchema.optional(),
 }).passthrough();
 
 // Main chart config schema
