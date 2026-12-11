@@ -15,17 +15,17 @@ export const PixelTimeSeriesDiagram: React.FC = () => (
       <g key={DATES[i]}>
         <rect x={19 + i * 9} y={60 + i * 24} width="57" height="47" rx="3"
           fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" strokeWidth="0.8" />
-        <text x={23 + i * 9} y={71 + i * 24} fontSize="9" fontWeight="600" fill="hsl(var(--foreground))">{DATES[i]}</text>
         {Array.from({ length: 12 }, (_, cell) => (
-          <rect key={cell} x={24 + i * 9 + (cell % 4) * 11} y={77 + i * 24 + Math.floor(cell / 4) * 8}
-            width="9" height="6"
+          <rect key={cell} x={24 + i * 9 + (cell % 4) * 11} y={65 + i * 24 + Math.floor(cell / 4) * 11}
+            width="9" height="9"
             fill={i === 0 && cell === 6 ? 'hsl(var(--primary) / 0.3)' : 'hsl(var(--muted-foreground) / 0.12)'}
             stroke={i === 0 && cell === 6 ? 'hsl(var(--primary))' : 'hsl(var(--border))'}
             strokeWidth={i === 0 && cell === 6 ? 1.5 : 0.5} />
         ))}
+        <text x={47.5 + i * 9} y={104 + i * 24} textAnchor="middle" fontSize="9" fontWeight="600" fill="hsl(var(--foreground))">{DATES[i]}</text>
       </g>
     ))}
-    <path d="M50 88 v14 l3 -3 l3 6 l2 -1 l-3 -6 h5 Z" fill="hsl(var(--foreground))" stroke="hsl(var(--card))" strokeWidth="0.8" />
+    <path d="M50 80 v14 l3 -3 l3 6 l2 -1 l-3 -6 h5 Z" fill="hsl(var(--foreground))" stroke="hsl(var(--card))" strokeWidth="0.8" />
     <Caption x={56}>Same pixel, dated files</Caption>
     <Arrow x={110} />
 
