@@ -41,3 +41,4 @@
 - Workflow charts use the existing `ChartSourceForm` with workflow context and serialize via `saveWorkflowChart` without the first source URL; absent charts retain Explorer defaults while an empty array explicitly disables charts.
 - CSV column toggles and new workflow sample defaults share `csvColumnTraces` so initial and bulk selection use consistent trace defaults without overwriting saved chart choices.
 - Chart recipe page guidance text and diagrams live in `src/components/charts/recipes/`, so the wording and diagrams for each recipe stay in one place.
+- Recipe SVGs reuse `diagramParts` card frames, arrows and captions; show CSV URL locations as alternative branches converging on one table, so the diagram does not imply both inputs are required.
