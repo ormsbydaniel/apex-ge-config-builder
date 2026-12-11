@@ -287,6 +287,8 @@ export const WorkflowCard = ({
               />
             )}
 
+            <LayerControlsDisplay source={adapter} onSave={handleControlsSave} />
+
             <section className="space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <h4 className="flex items-center gap-2 text-sm font-medium"><BarChart3 className="h-4 w-4 text-muted-foreground" />Charts</h4>
@@ -303,7 +305,6 @@ export const WorkflowCard = ({
                 onRemove={(_, chartIndex) => onRemoveChart(chartIndex)}
                 onDuplicate={(_, chartIndex) => onDuplicateChart(chartIndex)} />
             </section>
-            <LayerControlsDisplay source={adapter} onSave={handleControlsSave} />
           </CardContent>
         </CollapsibleContent>
       </Collapsible>
