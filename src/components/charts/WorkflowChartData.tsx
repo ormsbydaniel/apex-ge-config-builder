@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, RefreshCw, RotateCcw, Upload } from 'lucide-react';
 import { algorithmSampleData, inspectAlgorithmDefinition, loadAlgorithmDefinition, type AlgorithmChartContext } from '@/utils/charts/algorithmDefinition';
 import { parseCSV, type ParsedCSVData } from '@/utils/csvParser';
+import { WorkflowRunPicker } from './WorkflowRunPicker';
 
 interface Props {
   context: AlgorithmChartContext;
@@ -22,7 +23,7 @@ export function WorkflowChartData({ context, onSample }: Props) {
   const [loading, setLoading] = useState(false);
   const [format, setFormat] = useState<string>();
   const [revision, setRevision] = useState(0);
-  const [mode, setMode] = useState<'upload' | 'url' | 'paste' | null>(null);
+  const [mode, setMode] = useState<'run' | 'upload' | 'url' | 'paste' | null>(null);
   const request = useRef(0);
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -60,7 +61,7 @@ export function WorkflowChartData({ context, onSample }: Props) {
   const loadCSV = async (getText: (signal: AbortSignal) => Promise<string>, label: string) => {
     const id = ++request.current;
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 10000);
+    const timer = setTimeout(() => controller.abort(), 30000);
     setLoading(true); setError(undefined);
     try { const text = await getText(controller.signal); if (id === request.current) acceptCSV(text, label); }
     catch (e) { if (id === request.current) setError(e instanceof Error ? e.message : 'Could not load sample CSV.'); }
@@ -83,13 +84,13 @@ export function WorkflowChartData({ context, onSample }: Props) {
     {status && <p className="text-xs text-muted-foreground" role="status">{status}</p>}
     {error && <p className="text-xs text-destructive" role="alert">{error}</p>}
     {mode === null ? (
-      <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => setMode('upload')}>Use real CSV sample instead</Button>
+      <Button type="button" variant="link" size="sm" className="h-auto p-0" onClick={() => setMode('run')}>Use real CSV sample instead</Button>
     ) : (
       <div className="space-y-2 border-t pt-3">
         <div className="inline-flex rounded-md border p-0.5" role="group" aria-label="Sample source">
-          {(['upload', 'url', 'paste'] as const).map(m => (
+          {(['run', 'upload', 'url', 'paste'] as const).map(m => (
             <Button key={m} type="button" size="sm" variant={mode === m ? 'secondary' : 'ghost'} className="h-7 px-3" aria-pressed={mode === m} onClick={() => setMode(m)}>
-              {m === 'upload' ? 'Upload' : m === 'url' ? 'URL' : 'Paste'}
+              {m === 'run' ? 'Previous run' : m === 'upload' ? 'Upload' : m === 'url' ? 'URL' : 'Paste'}
             </Button>
           ))}
         </div>
@@ -98,6 +99,7 @@ export function WorkflowChartData({ context, onSample }: Props) {
           if (file) void loadCSV(() => file.text(), `Uploaded CSV sample · ${file.name}`);
           e.target.value = '';
         }} />
+        {mode === 'run' && <WorkflowRunPicker algorithm={context} disabled={loading} onLoad={(load, label) => void loadCSV(load, label)} />}
         {mode === 'upload' && <Button type="button" variant="outline" className="w-full border-dashed" onClick={() => fileRef.current?.click()} disabled={loading}><Upload className="h-4 w-4 mr-2" />Choose CSV file</Button>}
         {mode === 'url' && <div className="flex gap-2">
           <Input aria-label="Sample CSV URL" value={csvUrl} onChange={e => setCsvUrl(e.target.value)} placeholder="https://…/result.csv" />

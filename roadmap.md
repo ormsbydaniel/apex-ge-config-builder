@@ -114,4 +114,6 @@
 - [x] Save the approved plan and implement conservative per-algorithm definition inspection with in-memory samples.
 - [x] Add workflow chart management and connect the existing chart dialog.
 - [x] Verify schema/persistence and focused chart/workflow tests.
-- [ ] Authenticated execution picker and multiple-output targeting — awaits GE developer contract/CORS confirmation.
+- [x] Previous run picker: signed-in user's runs of the algorithm, first CSV result used as an in-memory sample.
+- [ ] Later: choose a run output by asset name when there are several; COG outputs feeding pixel charts.
+- [ ] Algorithm chart documentation page (deferred with the other chart docs).

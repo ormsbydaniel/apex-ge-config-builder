@@ -5,6 +5,9 @@ export interface AlgorithmChartContext {
   serviceId?: string;
   serviceProvider?: string;
   serviceTitle?: string;
+  /** Used only to match previous runs to this algorithm. */
+  application?: string;
+  serviceDetails?: { application?: string };
 }
 export interface AlgorithmInspection {
   format?: string;

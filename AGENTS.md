@@ -43,3 +43,4 @@
 - Chart recipe page guidance text and diagrams live in `src/components/charts/recipes/`, so the wording and diagrams for each recipe stay in one place.
 - Recipe SVGs reuse `diagramParts` card frames, arrows and captions; show CSV URL locations as alternative branches converging on one table, so the diagram does not imply both inputs are required.
 - Layer and workflow chart dialogs share a viewport-capped minimum height based on the CSV gallery; keep forms flexible and actions bottom-aligned so shorter tabs do not collapse the dialog.
+- Previous workflow runs are listed and loaded only through `src/utils/charts/workflowResults.ts` (dispatcher `/jobs_status` and `/unit_jobs/<id>/results`, first `text/csv` asset, as the Explorer does); tokens, run ids and result links stay in memory, so saved charts keep the Explorer's current-run URL injection.
