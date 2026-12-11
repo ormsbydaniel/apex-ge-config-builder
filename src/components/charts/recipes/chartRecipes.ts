@@ -41,7 +41,7 @@ export const CHART_RECIPES: ChartRecipe[] = [
     id: 'pixelTimeSeries',
     title: 'Pixel Time Series',
     summary: 'One band over time from a COG time series',
-    howItWorks: 'Clicking the map reads the same pixel from each dated COG on the layer and plots the values over time. Bands or index expressions such as NDVI can be plotted.',
+    howItWorks: 'Clicking the map reads the same pixel from each dated COG on the layer and plots the values over time. Each COG may have one or more bands, and each band becomes its own series in the chart. Index expressions such as NDVI can also be plotted.',
     dataOrigins: [{ label: 'The layer’s dated COGs', detail: 'One value per date, read from each COG in the series.' }],
     requirements: 'More than one COG dataset with timestamps on this layer.',
     chartTypes: ['Line', 'Scatter', 'Area', 'Bar'],
