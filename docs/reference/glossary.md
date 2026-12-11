@@ -65,7 +65,7 @@ reference by name.
 
 ### Plotly
 The charting library that renders **Charts** in the explorer. Trace and
-layout settings configured in the [Visual editor](../charts/visual-editor.md)
+layout settings configured in the [Chart editor](../charts/chart-editor.md)
 map directly to Plotly's trace/layout JSON.
 
 ### Service

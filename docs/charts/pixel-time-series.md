@@ -1,28 +1,39 @@
 ---
 title: Pixel time series
-status: draft
+status: review
 ---
 # Pixel time series
 
-The **Pixel Time Series** chart source plots one band's pixel value over time. When a user clicks a location on the map, the Geospatial Explorer samples the chosen band from every dated dataset in the layer and draws date against value.
+The **Pixel Time Series** recipe plots pixel values over time. When a user clicks the map, the Explorer reads the same pixel from every dated COG on the layer. Each COG may have one or more bands, and each band becomes its own series.
 
-## When to use
-
-- A layer built as a time series from multiple Cloud Optimized GeoTIFFs, one per date.
-- Tracking change at a point: land cover class, biomass, an index value.
-
-Contrast with [Pixel values](pixel-values.md), which plots all bands of a *single* COG at one moment (a spectral signature).
+Contrast with [Pixel values](pixel-values.md), which plots all bands of a *single* COG at one moment.
 
 ## Prerequisites
 
-The source type stays greyed out until the layer has **more than one COG dataset with timestamps**. Add the datasets on the layer's **Datasets** tab and give each one a timestamp first — see [Time series layers](../layers/time-series.md).
+The recipe is unavailable until the layer has **more than one COG dataset with timestamps** — see [Time series layers](../layers/time-series.md).
 
 ## Configure
 
-1. In the layer's **Charts** tab, click **Add Chart** and choose **Pixel Time Series**.
-2. Pick the **Band** to sample. Bands are detected from the first dated COG on the layer.
-3. Set the title, trace name and styling, and the axis titles under **Chart configuration**.
-4. The preview shows placeholder values against the layer's real dates — the builder does not fetch pixels per date.
+1. Choose **Pixel Time Series** on the recipe page and select **Next**.
+2. In **Data Sources**, switch on each band to plot. Bands are named from the COG's band names, else "Band N".
+3. Optionally add [expressions](expressions.md), such as NDVI, from the bands.
+4. Style each series on the **Styling** tab and set axis titles on **Axes**.
+
+## Preview
+
+The preview reads real pixel values at one map point from up to 20 evenly spaced dates. These samples are only used for the preview and are never saved.
+
+## Advanced: sampling
+
+The **Advanced** tab holds optional sampling settings, saved on the source. Leave a field empty to use the Explorer's default.
+
+| Setting | Meaning |
+|---|---|
+| `nodata` | Value treated as no data. |
+| `projection` | Coordinate Reference System of the COGs, when it cannot be read from the files. |
+| `maxSamples` | Maximum number of dates sampled. |
+| `maxUnknownReads` | Maximum reads of files without known dates. |
+| `maxSampleBytes` | Maximum bytes read per sample (default 4 MB). |
 
 ## JSON
 
@@ -31,24 +42,18 @@ The source type stays greyed out until the layer has **more than one COG dataset
   {
     "title": "Pixel time series",
     "traces": [
-      { "name": "Land cover class", "mode": "lines+markers" }
+      { "name": "Red", "y": "band_1", "mode": "lines+markers" },
+      { "name": "NIR", "y": "band_2", "mode": "lines+markers" },
+      { "name": "NDVI", "expression": "([band_2] - [band_1]) / ([band_2] + [band_1])" }
     ],
-    "layout": {
-      "height": 360,
-      "xaxis": { "title": { "text": "Date" }, "type": "category" },
-      "yaxis": { "title": { "text": "Class value" } }
-    },
-    "sources": [
-      { "type": "pixelTimeSeries", "bandIndex": 0 }
-    ]
+    "sources": [{ "type": "pixelTimeSeries", "nodata": 0 }]
   }
 ]
 ```
 
-`bandIndex` is zero-based: `0` is Band 1. No `x` is written — the dates come from the layer's datasets at runtime.
+Band series save `y` as `band_N` (or an exact band name); expression series save no `y`. The older `bandIndex` on the source is converted to a series `y` when a configuration is loaded. Dates come from the layer's datasets at runtime.
 
 ## Related
 
-- [Charts overview](overview.md)
-- [Pixel values](pixel-values.md)
 - [Time series layers](../layers/time-series.md)
+- [Expressions](expressions.md)

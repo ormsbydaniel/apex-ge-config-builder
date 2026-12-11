@@ -1,31 +1,37 @@
 ---
 title: Field values
-status: draft
+status: review
 ---
 # Field values
 
-The **Field Values** chart source builds inline **Pie**, **Bar (vertical)**, or **Bar (horizontal)** charts from selected properties of a GeoJSON or FlatGeoBuf vector dataset on the layer. There is no external CSV; the values are read from the feature itself when the user clicks it.
+The **Field Values** recipe builds a **Pie**, **Bar (vertical)** or **Bar (horizontal)** chart from numeric attributes of the clicked GeoJSON or FlatGeoBuf feature. There is no separate CSV; values come from the feature itself.
 
 ## When to use
 
-- A vector dataset where each feature carries multiple numeric breakdown columns (e.g. land-cover percentages, voting shares, sector mix per polygon).
-- You want a Pie, Bar (vertical), or Bar (horizontal) chart per feature in the info panel without serving a separate CSV.
+- Features that carry several numeric breakdown fields (land-cover fractions, voting shares, sector mix).
 
 ## Configure
 
-1. The layer must have a GeoJSON or FlatGeoBuf data source on the **Datasets** tab.
-2. In the layer's **Charts** tab, click **Add Chart** and choose **Field Values**.
-3. The **Field Values selector** dialog opens, listing every property detected on the dataset. Tick the properties to include as pie slices.
-4. The selected names are stored in `charts[].sources[0].fields` with `type: "inline"`.
+1. The layer needs a GeoJSON or FlatGeoBuf data source.
+2. Choose **Field Values** on the recipe page and select **Next**.
+3. In **Data Sources**, switch on each field to include. When the layer has several vector datasets, pick one from the dataset list first.
+4. Choose Pie, Bar (vertical) or Bar (horizontal) in the type picker. Switching type keeps your fields and only saves the settings that apply.
 
-The runtime reads each selected property from the clicked feature and builds the pie at view time, using the trace styling from the visual editor.
+Fields are saved as `sources[0].fields` with `type: "inline"`.
 
-## Notes
+## Colours
 
-- Property auto-detection uses the FlatGeoBuf header where available, or samples the first feature for GeoJSON.
-- Non-numeric properties are filtered out of the picker.
+Set a colour per field on the **Styling** tab. These are saved on the series (`marker.colors` for pies, a `marker.color` list for bars) and take priority. Without them, colours come from the layer's [categories](../layers/categories.md), matched by label or value.
+
+## Pie options
+
+Hole size, text shown on slices, sorting and slice borders are on the **Options** tab and saved on the first series. Small slices can be grouped into "Other" — see [Filters & grouping](filters.md).
+
+## Preview
+
+The preview reads up to 50 real features from the dataset. Use **Previous** and **Next** to step through them. These samples are never saved.
 
 ## Related
 
 - [GeoJSON / FlatGeoBuf data sources](../data-sources/geojson-flatgeobuf.md)
-- [Data Values (vector)](../layers/data-values-vector.md) — controlling info-panel display of the same properties.
+- [Data Values (vector)](../layers/data-values-vector.md)

@@ -1,26 +1,54 @@
 ---
 title: CSV data
-status: draft
+status: review
 ---
 # CSV data
 
-When a chart source is **Direct Connection** or **From Service** and returns CSV, the editor parses the file once and types each column before exposing it to the visual editor.
+CSV charts read a table from a URL. The editor fetches the file once to detect its columns and fill the preview.
+
+## Lookup URL: one CSV per feature
+
+With **Option B** on the recipe page, choose the vector attribute field that holds each feature's CSV URL. The editor uses one sample feature's URL to detect columns and draw the preview, but only the field is saved:
+
+```json
+"sources": [{ "type": "lookupURL", "field": "csv_url" }]
+```
+
+The sample URL is never saved, so the Explorer always reads the URL from the clicked feature.
+
+## Columns to plot
+
+Every column found in the CSV is listed with a switch; **All on / All off** toggle them together. Choose the X column, and style each plotted column on the **Styling** tab.
+
+## Sort rows by X
+
+In **Data Sources**, **Sort rows by X** sorts the rows by the X column before plotting (saved as `sortRows: "x"` on the source). Useful when the CSV is not in date order.
+
+## Error bars
+
+On the **Styling** tab a series can show error bars taken from other CSV columns, symmetric or with separate plus and minus columns:
+
+```json
+{ "y": "mean", "error_y": { "type": "data", "array": "std", "visible": true } }
+```
+
+Add `"symmetric": false` and `"arrayminus": "<column>"` for different lower values.
 
 ## Date detection
 
-A column is treated as a date axis (`xaxis.type: date`) when its values parse cleanly as ISO 8601 dates, `YYYY-MM-DD`, or common Plotly-friendly date strings. Mixed numeric/date columns fall back to category.
+A column is treated as dates when its values parse cleanly as ISO 8601 or `YYYY-MM-DD`. Mixed columns fall back to category.
 
 ## Numeric parsing
 
-- Empty cells become `null` (gaps in the trace, not zeros).
-- Strings with thousands separators (`1,234.5`) are normalised before parsing.
-- Columns where every non-empty cell is a finite number are tagged numeric and shown in the Y picker; mixed columns appear only in the X picker.
+- Empty cells become gaps, not zeros.
+- Thousands separators (`1,234.5`) are normalised before parsing.
+- Only fully numeric columns are offered as series.
 
 ## Header handling
 
-The first row is always treated as the header. Header names are used verbatim as trace `name` and axis `title.text` defaults — rename them in the source CSV rather than the editor when you can, so multiple charts stay consistent.
+The first row is always the header. Header names are used as default series names and axis titles.
 
 ## Related
 
-- [Charts overview](index.md)
-- [Visual editor](visual-editor.md)
+- [Chart editor](chart-editor.md)
+- [Expressions](expressions.md)

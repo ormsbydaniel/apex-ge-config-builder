@@ -94,7 +94,10 @@ nav:
       - Constraints: constraints/overview.md
       - Charts:
           - Overview: charts/overview.md
-          - Visual editor: charts/visual-editor.md
+          - Choosing a recipe: charts/recipes.md
+          - Chart editor: charts/chart-editor.md
+          - Filters & grouping: charts/filters.md
+          - Expressions: charts/expressions.md
           - Pixel values: charts/pixel-values.md
           - Pixel time series: charts/pixel-time-series.md
           - Field values: charts/field-values.md
@@ -109,6 +112,7 @@ nav:
 
   - Algorithms:
       - Overview: algorithms/index.md
+      - Algorithm charts: algorithms/charts.md
   - Stories:
       - Overview: stories/index.md
   - Settings:

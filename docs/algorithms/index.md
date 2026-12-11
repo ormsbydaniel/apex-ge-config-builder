@@ -90,6 +90,8 @@ and reveal its configuration sections.
   layer.
 - **Controls** — user-adjustable controls (for example opacity or thresholds)
   exposed in the viewer.
+- **Charts** — the default chart, or custom charts of the algorithm's CSV
+  results. See [Algorithm charts](charts.md).
 
 ### Row actions
 
