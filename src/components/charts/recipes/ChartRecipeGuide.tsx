@@ -3,6 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { FieldValuesDiagram } from './FieldValuesDiagram';
 import { PixelValuesDiagram } from './PixelValuesDiagram';
 import { CsvDiagram } from './CsvDiagram';
+import { PixelTimeSeriesDiagram } from './PixelTimeSeriesDiagram';
 import { getChartRecipe, TIME_SERIES_UNAVAILABLE, type ChartRecipeId } from './chartRecipes';
 
 /** Placeholder diagram: dashed frame, one box per flow step, arrows between. */
@@ -35,6 +36,7 @@ export const RecipeDiagram: React.FC<{ id: ChartRecipeId }> = ({ id }) => {
   if (id === 'csv') return <CsvDiagram />;
   if (id === 'fieldValues') return <FieldValuesDiagram />;
   if (id === 'pixelValues') return <PixelValuesDiagram />;
+  if (id === 'pixelTimeSeries') return <PixelTimeSeriesDiagram />;
   const r = getChartRecipe(id);
   return <RecipeDiagramPlaceholder steps={r.flow} label={`${r.title}: ${r.flow.join(' to ')}`} />;
 };
