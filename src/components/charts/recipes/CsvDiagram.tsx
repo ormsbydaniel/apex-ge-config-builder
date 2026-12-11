@@ -62,6 +62,9 @@ export const CsvDiagram: React.FC = () => (
     <path d="M280 110 L307 95 L334 80" fill="none" stroke={BLUE} strokeWidth="2" strokeLinejoin="round" />
     {[100, 85, 92.5].map((y, i) => <circle key={`a-${i}`} cx={280 + i * 27} cy={y} r="2.5" fill={GREEN} />)}
     {[110, 95, 80].map((y, i) => <circle key={`b-${i}`} cx={280 + i * 27} cy={y} r="2.5" fill={BLUE} />)}
+    {ROWS.map(([month], i) => (
+      <text key={month} x={280 + i * 27} y="142" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))">{month}</text>
+    ))}
     <Caption x={306}>Plot chosen columns</Caption>
   </svg>
 );
