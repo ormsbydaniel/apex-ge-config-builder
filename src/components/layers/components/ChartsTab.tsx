@@ -3,6 +3,8 @@ import { ChartConfig } from '@/types/chart';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Plus, Trash2, BarChart3, Edit, Copy } from 'lucide-react';
+import LayerMoveControls from './LayerMoveControls';
+import { chartTypeLabel } from '@/utils/charts/chartListItem';
 
 interface ChartsTabProps {
   source: DataSource;
@@ -12,6 +14,8 @@ interface ChartsTabProps {
   onAdd: (layerIndex: number) => void;
   onRemove: (layerIndex: number, chartIndex: number) => void;
   onDuplicate?: (layerIndex: number, chartIndex: number) => void;
+  /** Moves a chart to a new position; when absent the list has no move controls. */
+  onMove?: (layerIndex: number, fromIndex: number, toIndex: number) => void;
   onUpdate?: (layerIndex: number, chartIndex: number, chart: ChartConfig) => void;
   onStartChartForm?: (layerIndex: number) => void;
   onEditChartSource?: (layerIndex: number, chartIndex: number) => void;
@@ -25,6 +29,7 @@ export function ChartsTab({
   onAdd,
   onRemove,
   onDuplicate,
+  onMove,
   onUpdate,
   onStartChartForm,
   onEditChartSource
@@ -61,11 +66,11 @@ export function ChartsTab({
                   <p className="text-sm font-medium">
                     {chart.title || `Chart ${index + 1}`}
                   </p>
-                  {sourceLabel && <div className="flex flex-wrap gap-1 mt-1">
-                    <Badge variant="outline">{chart.chartType === 'pie' ? 'Pie' : chart.traces?.[0]?.type || 'scatter'}</Badge>
-                    <Badge variant="outline">{chart.traces?.length || 0} traces</Badge>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    <Badge variant="outline">{chartTypeLabel(chart)}</Badge>
+                    {chart.chartType !== 'pie' && <Badge variant="outline">{chart.traces?.length || 0} series</Badge>}
                     {chart.traces?.some(trace => trace.filter) && <Badge variant="outline">Filtered</Badge>}
-                  </div>}
+                  </div>
                   {chart.sources && chart.sources.length > 0 && (
                     <p className="text-xs text-muted-foreground truncate max-w-[300px]">
                       {sourceLabel || chart.sources[0].url || 'No URL configured'}
@@ -104,6 +109,21 @@ export function ChartsTab({
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
+                {onMove && charts.length > 1 && (
+                  <>
+                    <div className="h-6 w-px bg-border mx-1" />
+                    <LayerMoveControls
+                      onMoveUp={() => onMove(layerIndex, index, index - 1)}
+                      onMoveDown={() => onMove(layerIndex, index, index + 1)}
+                      onMoveToTop={() => onMove(layerIndex, index, 0)}
+                      onMoveToBottom={() => onMove(layerIndex, index, charts.length - 1)}
+                      canMoveUp={index > 0}
+                      canMoveDown={index < charts.length - 1}
+                      canMoveToTop={index > 0}
+                      canMoveToBottom={index < charts.length - 1}
+                    />
+                  </>
+                )}
               </div>
             </div>
           ))}

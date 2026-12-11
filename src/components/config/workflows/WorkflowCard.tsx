@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ChartsTab } from '@/components/layers/components/ChartsTab';
+import { moveChartInList } from '@/utils/charts/chartListItem';
 import { BarChart3 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -306,7 +307,8 @@ export const WorkflowCard = ({
                 onAdd={onAddChart} onStartChartForm={onAddChart}
                 onEditChartSource={(_, chartIndex) => onEditChart(chartIndex)}
                 onRemove={(_, chartIndex) => onRemoveChart(chartIndex)}
-                onDuplicate={(_, chartIndex) => onDuplicateChart(chartIndex)} />
+                onDuplicate={(_, chartIndex) => onDuplicateChart(chartIndex)}
+                onMove={(_, from, to) => onUpdate({ ...workflow, charts: moveChartInList(workflow.charts ?? [], from, to) })} />
             </section>
           </CardContent>
         </CollapsibleContent>

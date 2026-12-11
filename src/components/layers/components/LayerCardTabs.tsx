@@ -5,6 +5,8 @@ import { DataSourcesTab } from './DataSourcesTab';
 import { StatisticsSourcesTab } from './StatisticsSourcesTab';
 import { ConstraintSourcesTab } from './ConstraintSourcesTab';
 import { ChartsTab } from './ChartsTab';
+import { useConfig } from '@/contexts/ConfigContext';
+import { moveChartInList } from '@/utils/charts/chartListItem';
 
 interface LayerCardTabsProps {
   source: DataSource;
@@ -71,6 +73,14 @@ export function LayerCardTabs({
   initialTab
 }: LayerCardTabsProps) {
   const [activeTab, setActiveTab] = useState(initialTab || 'data');
+  const { config, dispatch } = useConfig();
+  const moveChart = (index: number, from: number, to: number) => {
+    const layer = config.sources[index];
+    if (!layer?.charts) return;
+    const sources = [...config.sources] as DataSource[];
+    sources[index] = { ...layer, charts: moveChartInList(layer.charts, from, to) } as DataSource;
+    dispatch({ type: 'UPDATE_SOURCES', payload: sources as DataSource[] });
+  };
 
   const dataCount = source.data?.length || 0;
   const statsCount = source.statistics?.length || 0;
@@ -144,6 +154,7 @@ export function LayerCardTabs({
             onAdd={onAddChart}
             onRemove={onRemoveChart}
             onDuplicate={onDuplicateChart}
+            onMove={moveChart}
             onUpdate={onEditChart as any}
             onStartChartForm={onStartChartForm}
             onEditChartSource={onEditChart}
