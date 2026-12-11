@@ -7,7 +7,8 @@ export interface ChartRecipe {
   summary: string;
   howItWorks: string;
   dataOrigins: { label: string; detail: string }[];
-  requirements: string;
+  /** Omitted when every requirement is already stated inside the data source options. */
+  requirements?: string;
   chartTypes: string[];
   /** Steps drawn by the placeholder diagram, in order. */
   flow: string[];
@@ -18,13 +19,11 @@ export const CHART_RECIPES: ChartRecipe[] = [
     id: 'csv',
     title: 'CSV file(s)',
     summary: 'A CSV by URL or from a configured service',
-    howItWorks: 'The viewer reads a CSV table with a header row. Dates and numbers are detected, and you choose which columns to plot, optionally with error bars or expressions.',
+    howItWorks: 'The viewer reads a tabular CSV file with a header row. Dates and numbers are detected automatically, and you select which columns to plot, with optional expressions, error bars, or value filtering.',
     dataOrigins: [
-      { label: 'One CSV for the whole layer', detail: 'A single CSV address, shown whenever the layer is charted.' },
-      { label: 'A CSV link on each vector feature', detail: 'Each feature stores its own CSV address in a field; clicking a feature loads its CSV.' },
-      { label: 'A configured service', detail: 'Pick a CSV file from one of the services set up in this configuration.' },
+      { label: 'Option A: URL to CSV saved in layer config', detail: 'One CSV table plotted for the whole layer. Requires a URL to CSV (entered directly or chosen from a configured service).' },
+      { label: 'Option B: URL to CSVs saved in field on each dataset feature', detail: 'Each map feature plots its own chart. Requires a vector layer with an attribute field containing a URL to CSV; clicking a feature fetches and plots its CSV.' },
     ],
-    requirements: 'A reachable CSV address, or a vector layer with a field holding CSV addresses.',
     chartTypes: ['Line', 'Scatter', 'Area', 'Bar', 'Column', 'Pie'],
     flow: ['Layer or feature', 'CSV table', 'Chart'],
   },

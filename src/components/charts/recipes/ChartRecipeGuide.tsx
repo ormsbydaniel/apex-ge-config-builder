@@ -54,7 +54,9 @@ export const ChartRecipeGuide: React.FC<{ id: ChartRecipeId; unavailable?: boole
             {r.dataOrigins.map((o) => <li key={o.label}><span className="text-foreground">{o.label}</span> — {o.detail}</li>)}
           </ul>
         </div>
-        <div><div className="font-medium">Layer requirements</div><p className="text-muted-foreground">{r.requirements}</p></div>
+        {r.requirements && (
+          <div><div className="font-medium">Layer requirements</div><p className="text-muted-foreground">{r.requirements}</p></div>
+        )}
       </div>
     </section>
   );
