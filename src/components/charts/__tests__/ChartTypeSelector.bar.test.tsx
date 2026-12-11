@@ -20,7 +20,7 @@ describe('compact bar chart controls', () => {
     const onChange = vi.fn();
     render(<ChartTypeSelector config={verticalBarConfig} onChange={onChange} />);
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Horizontal Bar Chart' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Bar (horizontal)' }));
 
     const updated = onChange.mock.calls[0][0] as ChartConfig;
     expect(updated.traces?.every(trace => trace.type === 'bar' && trace.bar?.orientation === 'h')).toBe(true);
@@ -38,7 +38,7 @@ describe('compact bar chart controls', () => {
       onChange={onChange}
     />);
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Horizontal Bar Chart' }));
+    fireEvent.click(screen.getByRole('radio', { name: 'Bar (horizontal)' }));
 
     const updated = onChange.mock.calls[0][0] as ChartConfig;
     expect(updated.layout?.yaxis?.showticklabels).toBe(false);

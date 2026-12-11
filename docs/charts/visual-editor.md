@@ -18,7 +18,7 @@ Each trace exposes:
 - **Fill** — `none`, `tozeroy`, `tonexty` for area charts.
 - **Line** — colour, width, dash, shape (linear / spline / step).
 - **Marker** — size, colour, symbol.
-- **Bar** — orientation (`v`/`h`) and width when `type: bar`.
+- **Bar (vertical)** / **Bar (horizontal)** — choose the orientation in the chart type selector (`v`/`h` in the saved configuration); set width when `type: bar`.
 
 Traces are stored in `charts[].traces[]` and serialised straight into the Plotly `data` array at runtime.
 

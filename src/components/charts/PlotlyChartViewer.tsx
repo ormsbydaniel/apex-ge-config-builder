@@ -385,7 +385,7 @@ function getChartInfo(config: ChartConfig, data: ParsedCSVData): string {
     : config.traces?.some(t => t.type === 'histogram')
       ? 'Histogram'
       : config.traces?.some(t => t.type === 'bar')
-        ? 'Bar Chart'
+        ? (config.traces.some(t => t.type === 'bar' && t.bar?.orientation === 'h') ? 'Bar (horizontal)' : 'Bar (vertical)')
         : config.traces?.some(t => t.fill && t.fill !== 'none')
           ? 'Area Chart'
           : 'Line Chart';

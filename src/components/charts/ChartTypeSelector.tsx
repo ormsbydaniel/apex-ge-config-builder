@@ -81,22 +81,22 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <ToggleGroupItem value="bar" aria-label="Vertical Bar Chart">
+              <ToggleGroupItem value="bar" aria-label="Bar (vertical)">
                 <BarChart3 className="h-4 w-4" />
               </ToggleGroupItem>
             </TooltipTrigger>
-            <TooltipContent>Bar Chart (vertical)</TooltipContent>
+            <TooltipContent>Bar (vertical)</TooltipContent>
           </Tooltip>
 
 
 
           <Tooltip>
             <TooltipTrigger asChild>
-              <ToggleGroupItem value="bar-horizontal" aria-label="Horizontal Bar Chart">
+              <ToggleGroupItem value="bar-horizontal" aria-label="Bar (horizontal)">
                 <BarChart3 className="h-4 w-4 rotate-90" />
               </ToggleGroupItem>
             </TooltipTrigger>
-            <TooltipContent>Bar Chart (horizontal)</TooltipContent>
+            <TooltipContent>Bar (horizontal)</TooltipContent>
           </Tooltip>
 
 

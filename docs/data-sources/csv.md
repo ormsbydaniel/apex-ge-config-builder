@@ -11,7 +11,7 @@ rather than render features on the map.
 ## When to use
 
 - Time-series tables (date column + one or more value columns) plotted as
-  line, area, or bar charts.
+  Line, Area, Bar (vertical), or Bar (horizontal) charts.
 - Tabular ancillary data linked to a vector layer through a join key.
 - Any one-off dataset where you want to skip GIS conversion.
 

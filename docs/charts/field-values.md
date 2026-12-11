@@ -4,12 +4,12 @@ status: draft
 ---
 # Field values
 
-The **Field Values** chart source builds inline pie charts from selected properties of a GeoJSON or FlatGeoBuf vector dataset on the layer. There is no external CSV; the values are read from the feature itself when the user clicks it.
+The **Field Values** chart source builds inline **Pie**, **Bar (vertical)**, or **Bar (horizontal)** charts from selected properties of a GeoJSON or FlatGeoBuf vector dataset on the layer. There is no external CSV; the values are read from the feature itself when the user clicks it.
 
 ## When to use
 
 - A vector dataset where each feature carries multiple numeric breakdown columns (e.g. land-cover percentages, voting shares, sector mix per polygon).
-- You want a pie chart per feature in the info panel without serving a separate CSV.
+- You want a Pie, Bar (vertical), or Bar (horizontal) chart per feature in the info panel without serving a separate CSV.
 
 ## Configure
 

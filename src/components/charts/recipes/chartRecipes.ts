@@ -24,7 +24,7 @@ export const CHART_RECIPES: ChartRecipe[] = [
       { label: 'Option A: URL to CSV saved in layer config', detail: 'One CSV table plotted for the whole layer. Requires a URL to CSV (entered directly or chosen from a configured service).' },
       { label: 'Option B: URL to CSVs saved in field on each dataset feature', detail: 'Each map feature plots its own chart. Requires a vector layer with an attribute field containing a URL to CSV; clicking a feature fetches and plots its CSV.' },
     ],
-    chartTypes: ['Line', 'Scatter', 'Area', 'Bar', 'Column', 'Pie'],
+    chartTypes: ['Line', 'Area', 'Bar (vertical)', 'Bar (horizontal)'],
     flow: ['Layer or feature', 'CSV table', 'Chart'],
   },
   {
@@ -34,7 +34,7 @@ export const CHART_RECIPES: ChartRecipe[] = [
     howItWorks: 'Clicking the map reads the value of every band at that pixel and plots them as a curve, with the band number or wavelength along the x-axis, such as a spectral signature.',
     dataOrigins: [{ label: 'The layer’s COG', detail: 'Values are read directly from the bands of the clicked pixel.' }],
     requirements: 'A multi-band Cloud Optimized GeoTIFF (COG) on this layer.',
-    chartTypes: ['Line', 'Scatter', 'Bar'],
+    chartTypes: ['Line', 'Area', 'Bar (vertical)', 'Bar (horizontal)'],
     flow: ['Map click', 'COG bands', 'Spectral curve'],
   },
   {
@@ -44,7 +44,7 @@ export const CHART_RECIPES: ChartRecipe[] = [
     howItWorks: 'Clicking the map reads the same pixel from each dated COG on the layer and plots the values over time. Each COG may have one or more bands, and each band becomes its own series in the chart. Index expressions such as NDVI can be calculated on the fly and plotted.',
     dataOrigins: [{ label: 'The layer’s dated COGs', detail: 'One value per date, read from each COG in the series.' }],
     requirements: 'More than one COG dataset with timestamps on this layer.',
-    chartTypes: ['Line', 'Scatter', 'Area', 'Bar'],
+    chartTypes: ['Line', 'Area', 'Bar (vertical)', 'Bar (horizontal)'],
     flow: ['Map click', 'Dated COGs', 'Time series'],
   },
   {
@@ -54,7 +54,7 @@ export const CHART_RECIPES: ChartRecipe[] = [
     howItWorks: 'The data is already on each vector feature. Clicking a feature charts the values of the fields you choose, for example land cover shares.',
     dataOrigins: [{ label: 'The feature’s own fields', detail: 'No extra file is needed; values come from the clicked feature’s properties.' }],
     requirements: 'A vector dataset (GeoJSON or FlatGeobuf) on this layer with numeric fields.',
-    chartTypes: ['Pie', 'Bar', 'Horizontal bar'],
+    chartTypes: ['Pie', 'Bar (vertical)', 'Bar (horizontal)'],
     flow: ['Vector feature', 'Properties', 'Chart'],
   },
 ];

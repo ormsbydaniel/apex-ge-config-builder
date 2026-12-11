@@ -22,7 +22,7 @@ A chart pulls data from one of five sources:
 
 ## Supported chart types
 
-The visual editor currently supports **Line**, **Area**, and **Bar** for `chartType: xy`, plus **Pie** charts for the `Field Values` source. Histogram support exists in the schema but is not yet exposed in the editor UI.
+The visual editor currently supports **Line**, **Area**, **Bar (vertical)**, and **Bar (horizontal)** for `chartType: xy`, For the `Field Values` source, the choices are **Pie**, **Bar (vertical)**, and **Bar (horizontal)**. Histogram support exists in the schema but is not yet exposed in the editor UI.
 
 ## Related
 
