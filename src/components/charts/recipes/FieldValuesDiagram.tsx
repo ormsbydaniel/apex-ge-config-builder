@@ -2,9 +2,9 @@ import React from 'react';
 
 /** Field Values: a clicked vector feature → its attribute values → a pie chart. */
 const SLICES = [
-  { label: 'forest', value: 45, color: 'hsl(var(--primary))' },
-  { label: 'urban', value: 35, color: 'hsl(var(--primary) / 0.55)' },
-  { label: 'water', value: 20, color: 'hsl(var(--primary) / 0.25)' },
+  { label: 'forest', value: 45, color: 'hsl(142 45% 45%)' },
+  { label: 'urban', value: 35, color: 'hsl(4 60% 55%)' },
+  { label: 'water', value: 20, color: 'hsl(210 60% 55%)' },
 ];
 
 const arc = (cx: number, cy: number, r: number, a0: number, a1: number) => {
