@@ -8,43 +8,51 @@ const DATES = ['Jan', 'Feb', 'Mar'];
 /** One map location sampled across dated COGs, with each band becoming a series. */
 export const PixelTimeSeriesDiagram: React.FC = () => (
   <svg viewBox="0 0 360 200" className="w-full h-auto" role="img"
-    aria-label="Pixel Time Series: click a pixel, read the same location in each dated COG, and plot each band as its own series over time. Each COG may contain one or more bands.">
-    {/* One fixed location on the map. */}
+    aria-label="Pixel Time Series: select a pixel on a stack of Jan, Feb and Mar COG files, extract dated B01 and B02 values into a table, and plot each band as its own series over time.">
+    {/* Dated files share one selected pixel location. */}
     <CardFrame x={8} y={40} w={96} h={120} />
-    {Array.from({ length: 16 }, (_, i) => (
-      <rect key={i} x={21 + (i % 4) * 18} y={65 + Math.floor(i / 4) * 18} width="16" height="16"
-        fill={i === 6 ? 'hsl(var(--primary) / 0.3)' : `hsl(var(--muted-foreground) / ${0.06 + (i % 5) * 0.04})`}
-        stroke={i === 6 ? 'hsl(var(--primary))' : 'hsl(var(--border))'} strokeWidth={i === 6 ? 2 : 0.5} />
-    ))}
-    <path d="M65 91 v16 l4 -4 l3 7 l3 -1.5 l-3 -7 h5.5 Z" fill="hsl(var(--foreground))" stroke="hsl(var(--card))" strokeWidth="1" />
-    <Caption x={56}>Click a pixel</Caption>
-    <Arrow x={110} />
-
-    {/* Repeated grids highlight exactly the same cell on every date. */}
-    <CardFrame x={134} y={40} w={96} h={120} />
-    <text x="144" y="56" fontSize="10" fontWeight="600" fill="hsl(var(--foreground))">Dated COGs</text>
-    {DATES.map((date, i) => (
-      <g key={date}>
-        <text x="143" y={78 + i * 28} fontSize="9" fill="hsl(var(--muted-foreground))">{date}</text>
-        {Array.from({ length: 9 }, (_, cell) => (
-          <rect key={cell} x={166 + (cell % 3) * 7} y={64 + i * 28 + Math.floor(cell / 3) * 7} width="6" height="6"
-            fill={cell === 4 ? 'hsl(var(--primary) / 0.3)' : 'hsl(var(--muted-foreground) / 0.12)'}
-            stroke={cell === 4 ? 'hsl(var(--primary))' : 'hsl(var(--border))'} strokeWidth={cell === 4 ? 1.2 : 0.5} />
+    {[2, 1, 0].map((i) => (
+      <g key={DATES[i]}>
+        <rect x={19 + i * 9} y={60 + i * 24} width="57" height="47" rx="3"
+          fill="hsl(var(--card))" stroke="hsl(var(--muted-foreground))" strokeWidth="0.8" />
+        <text x={23 + i * 9} y={71 + i * 24} fontSize="9" fontWeight="600" fill="hsl(var(--foreground))">{DATES[i]}</text>
+        {Array.from({ length: 12 }, (_, cell) => (
+          <rect key={cell} x={24 + i * 9 + (cell % 4) * 11} y={77 + i * 24 + Math.floor(cell / 4) * 8}
+            width="9" height="6"
+            fill={i === 0 && cell === 6 ? 'hsl(var(--primary) / 0.3)' : 'hsl(var(--muted-foreground) / 0.12)'}
+            stroke={i === 0 && cell === 6 ? 'hsl(var(--primary))' : 'hsl(var(--border))'}
+            strokeWidth={i === 0 && cell === 6 ? 1.5 : 0.5} />
         ))}
-        <rect x="194" y={65 + i * 28} width="28" height="8" rx="2" fill={GREEN} />
-        <rect x="194" y={76 + i * 28} width="28" height="8" rx="2" fill={BLUE} />
       </g>
     ))}
-    <text x="182" y="153" textAnchor="middle" fontSize="8" fill="hsl(var(--muted-foreground))">1+ bands per COG</text>
-    <Caption x={182}>Same pixel, each date</Caption>
+    <path d="M50 88 v14 l3 -3 l3 6 l2 -1 l-3 -6 h5 Z" fill="hsl(var(--foreground))" stroke="hsl(var(--card))" strokeWidth="0.8" />
+    <Caption x={56}>Same pixel, dated files</Caption>
+    <Arrow x={110} />
+
+    {/* Per-date band values become a table, matching the CSV diagram. */}
+    <CardFrame x={134} y={40} w={96} h={120} />
+    <text x="142" y="58" fontSize="10" fontWeight="600" fill="hsl(var(--foreground))">Extracted values</text>
+    <rect x="141" y="72" width="82" height="15" rx="2" fill="hsl(var(--muted))" />
+    <text x="145" y="83" fontSize="8" fill="hsl(var(--foreground))">Date</text>
+    <text x="190" y="83" textAnchor="middle" fontSize="8" fontWeight="600" fill={GREEN}>B01</text>
+    <text x="213" y="83" textAnchor="middle" fontSize="8" fontWeight="600" fill={BLUE}>B02</text>
+    {DATES.map((date, i) => (
+      <g key={date}>
+        <line x1="141" y1={90 + i * 18} x2="223" y2={90 + i * 18} stroke="hsl(var(--border))" />
+        <text x="145" y={103 + i * 18} fontSize="9" fill="hsl(var(--muted-foreground))">{date}</text>
+        <text x="190" y={103 + i * 18} textAnchor="middle" fontSize="9" fill={GREEN}>{[12, 25, 20][i]}</text>
+        <text x="213" y={103 + i * 18} textAnchor="middle" fontSize="9" fill={BLUE}>{[6, 14, 28][i]}</text>
+      </g>
+    ))}
+    <Caption x={182}>Values for each date</Caption>
     <Arrow x={236} />
 
     {/* Matching band colours carry through to separate chronological series. */}
     <CardFrame x={260} y={40} w={92} h={120} />
     <line x1="271" y1="55" x2="281" y2="55" stroke={GREEN} strokeWidth="2" />
-    <text x="285" y="58" fontSize="8" fill="hsl(var(--foreground))">Band 1</text>
+    <text x="285" y="58" fontSize="8" fill="hsl(var(--foreground))">B01</text>
     <line x1="271" y1="67" x2="281" y2="67" stroke={BLUE} strokeWidth="2" />
-    <text x="285" y="70" fontSize="8" fill="hsl(var(--foreground))">Band 2</text>
+    <text x="285" y="70" fontSize="8" fill="hsl(var(--foreground))">B02</text>
     <line x1="273" y1="92" x2="342" y2="92" stroke="hsl(var(--border))" />
     <line x1="273" y1="113" x2="342" y2="113" stroke="hsl(var(--border))" />
     <path d="M273 79 V132 H342" fill="none" stroke="hsl(var(--muted-foreground))" />
