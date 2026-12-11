@@ -29,6 +29,8 @@ describe('workflow chart editor', () => {
     expect(screen.getByRole('switch', { name: 'Plot B04_mean' })).toBeChecked();
     expect(screen.getByRole('switch', { name: 'Plot B08_sd' })).toBeChecked();
     expect(preview.mock.lastCall?.[0].config.traces).toHaveLength(14);
+    fireEvent.click(screen.getByRole('button', { name: 'Use real CSV sample instead' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Paste' }));
     fireEvent.change(screen.getByLabelText('CSV text'), { target: { value: 'date,temperature,humidity\n2026-01-01,12,70\n2026-01-02,14,65' } });
     fireEvent.click(screen.getByRole('button', { name: 'Use CSV text' }));
     await waitFor(() => expect(screen.getByRole('switch', { name: 'Plot temperature' })).toBeInTheDocument());
