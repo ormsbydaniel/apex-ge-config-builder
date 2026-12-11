@@ -26,7 +26,7 @@ export const PixelTimeSeriesDiagram: React.FC = () => (
       </g>
     ))}
     <path d="M50 80 v14 l3 -3 l3 6 l2 -1 l-3 -6 h5 Z" fill="hsl(var(--foreground))" stroke="hsl(var(--card))" strokeWidth="0.8" />
-    <Caption x={56}>Same pixel, dated files</Caption>
+    <Caption x={56}>Same pixel, dated COGS</Caption>
     <Arrow x={110} />
 
     {/* Per-date band values become a table, matching the CSV diagram. */}
