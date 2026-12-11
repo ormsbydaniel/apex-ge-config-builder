@@ -31,7 +31,7 @@ export const CHART_RECIPES: ChartRecipe[] = [
     id: 'pixelValues',
     title: 'Pixel Values',
     summary: 'Spectral signature from COG bands',
-    howItWorks: 'Clicking the map reads the value of every band at that pixel and plots them as a curve, such as a spectral signature.',
+    howItWorks: 'Clicking the map reads the value of every band at that pixel and plots them as a curve, with the band number or wavelength along the x-axis, such as a spectral signature.',
     dataOrigins: [{ label: 'The layer’s COG', detail: 'Values are read directly from the bands of the clicked pixel.' }],
     requirements: 'A multi-band Cloud Optimized GeoTIFF (COG) on this layer.',
     chartTypes: ['Line', 'Scatter', 'Bar'],
