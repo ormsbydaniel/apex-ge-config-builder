@@ -39,7 +39,9 @@ export const ChartRecipeGuide: React.FC<{ id: ChartRecipeId; unavailable?: boole
     <section aria-label={`${r.title} guidance`} className="grid md:grid-cols-2 gap-6 rounded-lg border bg-muted/30 p-4">
       <div className="flex items-center"><RecipeDiagram id={id} /></div>
       <div className="space-y-3 text-sm">
-        <h3 className="text-base font-semibold">{r.title}</h3>
+        <div className="flex flex-wrap gap-1">
+          {r.chartTypes.map((t) => <span key={t} className="rounded border px-1.5 py-0.5 text-xs">{t}</span>)}
+        </div>
         {unavailable && (
           <div role="alert" className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 p-2 text-amber-900">
             <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />{TIME_SERIES_UNAVAILABLE}
@@ -47,18 +49,12 @@ export const ChartRecipeGuide: React.FC<{ id: ChartRecipeId; unavailable?: boole
         )}
         <div><div className="font-medium">How it works</div><p className="text-muted-foreground">{r.howItWorks}</p></div>
         <div>
-          <div className="font-medium">Where the data comes from</div>
+          <div className="font-medium">Data sources</div>
           <ul className="list-disc pl-5 text-muted-foreground">
             {r.dataOrigins.map((o) => <li key={o.label}><span className="text-foreground">{o.label}</span> — {o.detail}</li>)}
           </ul>
         </div>
-        <div><div className="font-medium">What the layer needs</div><p className="text-muted-foreground">{r.requirements}</p></div>
-        <div>
-          <div className="font-medium">Chart types available</div>
-          <div className="flex flex-wrap gap-1 mt-1">
-            {r.chartTypes.map((t) => <span key={t} className="rounded border px-1.5 py-0.5 text-xs">{t}</span>)}
-          </div>
-        </div>
+        <div><div className="font-medium">Layer requirements</div><p className="text-muted-foreground">{r.requirements}</p></div>
       </div>
     </section>
   );
