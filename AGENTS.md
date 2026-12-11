@@ -40,3 +40,4 @@
 - Workflow chart inspection lives in `src/utils/charts/algorithmDefinition.ts` and only infers recognised result-connected graph patterns; synthetic and real samples stay in memory so arbitrary algorithm definitions are never executed or mistaken for real results.
 - Workflow charts use the existing `ChartSourceForm` with workflow context and serialize via `saveWorkflowChart` without the first source URL; absent charts retain Explorer defaults while an empty array explicitly disables charts.
 - CSV column toggles and new workflow sample defaults share `csvColumnTraces` so initial and bulk selection use consistent trace defaults without overwriting saved chart choices.
+- Chart recipe page guidance text and diagrams live in `src/components/charts/recipes/`, so the wording and diagrams for each recipe stay in one place.

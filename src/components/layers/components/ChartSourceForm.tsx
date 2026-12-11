@@ -43,6 +43,8 @@ import { BarOptionsEditor } from '@/components/charts/BarOptionsEditor';
 import { TraceFilterEditor } from '@/components/charts/TraceFilterEditor';
 import { useChartEditorState } from '@/hooks/useChartEditorState';
 import { fetchAndParseCSV, type ParsedCSVData } from '@/utils/csvParser';
+import { ChartRecipeGuide } from '@/components/charts/recipes/ChartRecipeGuide';
+import { getChartRecipe, type ChartRecipeId } from '@/components/charts/recipes/chartRecipes';
 import { WorkflowChartData } from '@/components/charts/WorkflowChartData';
 import type { AlgorithmChartContext } from '@/utils/charts/algorithmDefinition';
 import { saveWorkflowChart } from '@/utils/charts/workflowChart';
@@ -124,6 +126,9 @@ export function ChartSourceForm({
   /** Trace index whose error bars are being styled (null = styling the series itself). */
   const [errorBarStyleIndex, setErrorBarStyleIndex] = useState<number | null>(null);
   const pickSource = (t: typeof sourceType) => { setSourceType(t); setPage(2); };
+  const [highlightedRecipe, setHighlightedRecipe] = useState<ChartRecipeId>(
+    sourceType === 'direct' || sourceType === 'service' ? 'csv' : sourceType,
+  );
   // Time-series band is a 1-based reference saved as `y` on each band trace (CHARTS.md);
   // a deprecated source `bandIndex` (0-based) or source `band` is converted on load.
   const [timeSeriesBand] = useState<string>(() => {
@@ -946,86 +951,55 @@ export function ChartSourceForm({
     : undefined;
 
   if (page === 1) {
+    const recipeCards: { id: ChartRecipeId; icon: React.ReactNode }[] = [
+      { id: 'csv', icon: <Globe className="h-5 w-5 mb-2 text-primary" /> },
+      { id: 'pixelValues', icon: <Activity className="h-5 w-5 mb-2 text-primary" /> },
+      { id: 'pixelTimeSeries', icon: <TrendingUp className="h-5 w-5 mb-2 text-primary" /> },
+      { id: 'fieldValues', icon: <ListTree className="h-5 w-5 mb-2 text-primary" /> },
+    ];
+    const isUnavailable = (id: ChartRecipeId) => id === 'pixelTimeSeries' && !canUseTimeSeries;
+    const goNext = (id: ChartRecipeId) => {
+      if (isUnavailable(id)) return;
+      pickSource(id === 'csv' ? (sourceType === 'service' ? 'service' : 'direct') : id);
+    };
     return (
       <Card className="border-0 shadow-none">
         <CardHeader>
           <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
-          <CardDescription>Choose where the chart's data comes from.</CardDescription>
+          <CardDescription>Choose a chart recipe to see how it works and where its data comes from.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
-            {/* Source Type Selection */}
-            <div className="space-y-4">
-              <Label className="text-base font-medium">Data Source</Label>
-              <div className="grid grid-cols-4 gap-4">
-                <button
-                  type="button"
-                  onClick={() => pickSource(sourceType === 'service' ? 'service' : 'direct')}
-                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'direct' || sourceType === 'service'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <Globe className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">CSV file(s)</div>
-                  <div className="text-sm text-muted-foreground">
-                    A CSV by URL or from a configured service
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => pickSource('pixelValues')}
-                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'pixelValues'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <Activity className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">Pixel Values</div>
-                  <div className="text-sm text-muted-foreground">
-                    Spectral signature from COG bands
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  disabled={!canUseTimeSeries}
-                  title={canUseTimeSeries ? undefined : 'Requires more than one COG dataset with timestamps on this layer'}
-                  onClick={() => pickSource('pixelTimeSeries')}
-                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    !canUseTimeSeries
-                      ? 'border-border opacity-50 cursor-not-allowed'
-                      : sourceType === 'pixelTimeSeries'
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <TrendingUp className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">Pixel Time Series</div>
-                  <div className="text-sm text-muted-foreground">
-                    One band over time from a COG time series
-                  </div>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => pickSource('fieldValues')}
-                  className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
-                    sourceType === 'fieldValues'
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border hover:border-primary/50'
-                  }`}
-                >
-                  <ListTree className="h-5 w-5 mb-2 text-primary" />
-                  <div className="font-medium">Field Values</div>
-                  <div className="text-sm text-muted-foreground">
-                    Charts from vector data fields
-                  </div>
-                </button>
-              </div>
+          <div className="space-y-4">
+            <Label className="text-base font-medium">Data Source</Label>
+            <div className="grid grid-cols-4 gap-4">
+              {recipeCards.map(({ id, icon }) => {
+                const r = getChartRecipe(id);
+                const selected = highlightedRecipe === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setHighlightedRecipe(id)}
+                    onDoubleClick={() => goNext(id)}
+                    className={`p-4 border rounded-lg text-center flex flex-col items-center transition-colors ${
+                      selected ? 'border-primary bg-primary/5 ring-2 ring-primary/40' : 'border-border hover:border-primary/50'
+                    } ${isUnavailable(id) ? 'opacity-50' : ''}`}
+                  >
+                    {icon}
+                    <div className="font-medium">{r.title}</div>
+                    <div className="text-sm text-muted-foreground">{r.summary}</div>
+                  </button>
+                );
+              })}
             </div>
-
-          <div className="flex justify-end">
+          </div>
+          <ChartRecipeGuide id={highlightedRecipe} unavailable={isUnavailable(highlightedRecipe)} />
+          <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
+            <Button type="button" disabled={isUnavailable(highlightedRecipe)} onClick={() => goNext(highlightedRecipe)}>
+              Next: Configure chart <ChevronRight className="h-4 w-4 ml-1" />
+            </Button>
           </div>
         </CardContent>
       </Card>
