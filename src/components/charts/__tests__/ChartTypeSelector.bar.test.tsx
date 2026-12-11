@@ -16,6 +16,18 @@ const verticalBarConfig: ChartConfig = {
 };
 
 describe('compact bar chart controls', () => {
+  it.each([false, true])('keeps Histogram unavailable (Field Values: %s)', (restrictToPie) => {
+    const onChange = vi.fn();
+    render(<ChartTypeSelector config={verticalBarConfig} onChange={onChange} restrictToPie={restrictToPie} />);
+
+    const histogram = screen.getByRole('button', { name: 'Histogram' });
+    expect(histogram).toHaveAttribute('aria-disabled', 'true');
+    fireEvent.click(histogram);
+    fireEvent.keyDown(histogram, { key: 'Enter' });
+    fireEvent.keyDown(histogram, { key: ' ' });
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('changes every series to horizontal bars from the top chart-type selector', () => {
     const onChange = vi.fn();
     render(<ChartTypeSelector config={verticalBarConfig} onChange={onChange} />);

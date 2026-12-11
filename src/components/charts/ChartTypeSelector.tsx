@@ -2,7 +2,7 @@ import React from 'react';
 import { ChartConfig } from '@/types/chart';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { Tooltip, TooltipContent, TooltipTrigger, TooltipProvider } from '@/components/ui/tooltip';
-import { LineChart, AreaChart, BarChart3, PieChart } from 'lucide-react';
+import { LineChart, AreaChart, BarChart, BarChart3, PieChart } from 'lucide-react';
 import { hexToRgba, extractHexColor } from '@/utils/colorPalettes';
 import { fieldValuesChartType, convertFieldValuesType, type FieldValuesChartType } from '@/utils/charts/pieStyle';
 import { carryCategoryAxisLabels } from '@/utils/charts/barStyle';
@@ -99,6 +99,20 @@ export function ChartTypeSelector({ config, onChange, restrictToPie = false }: C
             <TooltipContent>Bar (horizontal)</TooltipContent>
           </Tooltip>
 
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <div
+              role="button"
+              aria-label="Histogram"
+              aria-disabled="true"
+              tabIndex={0}
+              className={disabledClass}
+            >
+              <BarChart className="h-4 w-4 text-muted-foreground" />
+            </div>
+          </TooltipTrigger>
+          <TooltipContent>Histogram available in a future release</TooltipContent>
+        </Tooltip>
 
         {restrictToPie ? (
           <Tooltip>
