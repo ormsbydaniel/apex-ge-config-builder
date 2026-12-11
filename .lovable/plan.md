@@ -1,37 +1,26 @@
-# Dynamic per-algorithm workflow charts
+# Plan: Guided chart recipe page (with placeholder diagrams)
 
-## Objective
-Add chart creation, editing, duplication and deletion to each algorithm on the Algorithms tab, using the existing chart dialog. Inspect each algorithm's own JSON definition rather than special-casing a service ID.
+## Goal
+Turn the first page of Add/Edit Chart into a guided recipe picker. Clicking a recipe card now selects it and shows an explanation in the lower half of the dialog, instead of jumping straight to the editor. A **Next: Configure chart >** button then opens the editor. Each recipe gets a placeholder diagram for now; the real diagrams follow in a later step.
 
-## User experience
-- Expanded algorithm cards include Charts with Add, Edit, Duplicate and Delete actions.
-- Chart behaviour distinguishes automatic Explorer charts (missing `charts`), custom charts (non-empty array), and disabled charts (`charts: []`). Offer an explicit way to return to automatic charts.
-- The chart dialog opens directly on the existing editor, retaining Title, Data Sources, Expressions, Error bars, Styling, Options, Axes, Legend and Advanced as applicable.
-- Data Sources resolves and inspects the selected algorithm's definition and shows the output format, estimated columns, loading state and failures.
-- Preview samples generated from recognised definition patterns are clearly identified as synthetic, not execution results. Authors can load a real CSV by URL, upload or paste, or supply a different definition URL and parameter values for inspection. All inspection/sample inputs stay in memory.
-- No EO4Ports static data or algorithm-specific default tables are used.
+## Behaviour
+- **Top half:** the four existing cards (CSV file(s), Pixel Values, Pixel Time Series, Field Values), with clear highlighting on the selected card.
+- **Clicking a card** only selects it and updates the guidance panel. Double-clicking an available card goes straight to Next.
+- **Pixel Time Series when the layer can't use it:** the card stays clickable but dimmed. Its guidance shows a warning ("This layer has only one dated COG. Add more dated COG datasets to use Pixel Time Series.") and Next is disabled.
+- **Bottom half (guidance panel):** two columns.
+  - Left: a placeholder diagram, the same size the real one will have, labelled with the recipe's flow (e.g. "Vector feature → Properties → Chart").
+  - Right: **How it works**, **Where the data comes from** (for CSV: one CSV for the whole layer / a CSV link stored on each vector feature / a configured service), **What the layer needs**, **Chart types available**.
+- **Footer:** Cancel and **Next: Configure chart >**.
+- **Initial selection:** when editing, the saved recipe; for a new chart, CSV file(s), so the panel is never empty.
+- Workflow charts are unchanged; they already skip this page.
 
 ## Technical details
-### Definition inspection
-Create `src/utils/charts/algorithmDefinition.ts`. Resolve the application link from the matching cached catalogue record or fetch that algorithm's individual record; resolve relative links against its record URL. A conventional repository UDP path is a fallback, and custom URLs are supported. Use time-limited requests and in-memory caching without caching failures.
+- New `src/components/charts/recipes/chartRecipes.ts`: a typed list of recipe guidance (id, title, summary, how it works, data origins, requirements, chart types, placeholder flow steps). Text lives here so that the diagrams and wording stay in one place.
+- New `src/components/charts/recipes/ChartRecipeGuide.tsx`: renders the panel. Diagrams go through a `RecipeDiagram` component with an `id` prop, so the later step only replaces how that component draws each diagram.
+- `RecipeDiagramPlaceholder`: an inline SVG with a dashed frame, a box for each flow step, and arrows. It uses theme colours and `role="img"` with an aria-label.
+- `ChartSourceForm.tsx` page 1: store the selection in `highlightedRecipe` state, separately from `sourceType`. Next calls the existing `pickSource(...)`, keeping the CSV direct/service mapping. Card logic and `canUseTimeSeries` are reused. No schema or saved-config changes.
+- Tests (`ChartSourceForm.recipes.test.tsx`): clicking a card shows its guidance and does not advance; Next opens page 2 with that source type; when time series isn't available, Next is disabled and the warning is shown.
+- Add an `AGENTS.md` rule: recipe guidance text and diagrams live in `src/components/charts/recipes/`.
 
-Inspect the result-connected openEO graph for CSV `save_result`, band `rename_labels`, parameter defaults, `array_apply` and `text_concat` patterns. Resolve explicit parameter overrides without executing arbitrary code. Deduplicate columns from temporal/full-extent branches. Recognised temporal graphs suggest `date`; this is an estimate, not a guaranteed CSV schema. Literal labels remain wide CSV columns, not invented category/value rows. Unsupported or ambiguous definitions must fall back to a real sample, not manufacture a schema. This is a conservative inspector, not a complete openEO interpreter.
-
-Generate deterministic synthetic rows only from recognised columns. The two supplied algorithms are test fixtures, not runtime special cases. Future definitions with supported patterns use the same path; other definitions can use real CSV samples.
-
-### Chart editing and persistence
-Extend `ChartSourceForm` with optional workflow context and `useChartEditorState` with an optional in-memory parsed-data override. Keep the existing editor and preview mounted. Workflow saves compile the ordinary chart configuration with first source `{ type: 'externalURL', format: 'csv' }`, omitting URL and preserving additional configured sources and settings. Default missing x to `date`; leave sorting unset unless explicitly configured, letting Explorer's default apply.
-
-Workflow charts already have schema support via `OptionalSourceShape`; explicitly type `WorkflowItem.charts` and test schema and validation round trips. `useValidatedConfig`, editable JSON, downloads, `/config.json`, Preview and draft persistence already pass top-level workflows through; verify these paths without rewriting unrelated export logic.
-
-### Workflow actions and presentation
-Add chart CRUD to `useWorkflowActions`, each using one UPDATE_WORKFLOWS dispatch. Reuse `duplicateChartConfig` for deep copies inserted immediately after the original. Thread the actions from the existing workflows owner to WorkflowsTab and the card. WorkflowsTab owns the chart dialog selection, resetting it on close. Reuse ChartsTab with a workflow-specific source label instead of “No URL configured”.
-
-## Verification
-- Pure tests for recognised graph patterns, result-connected scope, changed parameter defaults/overrides, categorical wide output, unsupported/non-CSV definitions, resolution and network failures.
-- Workflow action tests for add/update/remove/duplicate, independent nested state, insertion position, and missing versus empty charts.
-- Editor tests using real parsed CSV samples: column selection, preview, save/reopen, no persisted sample URL or data, and retained chart settings/additional sources.
-- Schema and validated-config round trips and focused existing chart/workflow tests. Check preview build diagnostics; leave detailed browser testing to the user.
-
-## Deferred questions and boundaries
-Authenticated finished-job selection, dispatcher CORS and multiple-result asset targeting remain deferred pending GE developer confirmation. No workflow execution or backend is added. The inspector does not claim every algorithm JSON can determine its eventual CSV columns.
+## Later (not in this step)
+- Replace the placeholders with real SVG diagram cards for each recipe, including the three CSV origin variants.
