@@ -963,12 +963,12 @@ export function ChartSourceForm({
       pickSource(id === 'csv' ? (sourceType === 'service' ? 'service' : 'direct') : id);
     };
     return (
-      <Card className="border-0 shadow-none">
+      <Card className="border-0 shadow-none flex-1 flex flex-col shrink-0">
         <CardHeader>
           <CardTitle>{isEditing ? 'Edit Chart Source' : 'Add Chart Source'}</CardTitle>
           <CardDescription>Choose a chart recipe to see how it works and where its data comes from.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="flex-1 flex flex-col gap-6">
           <div className="space-y-4">
             <Label className="text-base font-medium">Data Source</Label>
             <div className="grid grid-cols-4 gap-4">
@@ -995,7 +995,7 @@ export function ChartSourceForm({
             </div>
           </div>
           <ChartRecipeGuide id={highlightedRecipe} unavailable={isUnavailable(highlightedRecipe)} />
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2 mt-auto">
             <Button type="button" variant="outline" onClick={onCancel}>Cancel</Button>
             <Button type="button" disabled={isUnavailable(highlightedRecipe)} onClick={() => goNext(highlightedRecipe)}>
               Next: Configure chart <ChevronRight className="h-4 w-4 ml-1" />
@@ -1008,9 +1008,9 @@ export function ChartSourceForm({
 
   return (
     <>
-      <Card className="border-0 shadow-none">
-        <CardContent className="p-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
+      <Card className="border-0 shadow-none flex-1 flex flex-col shrink-0">
+        <CardContent className="p-6 flex-1 flex flex-col">
+          <form onSubmit={handleSubmit} className="flex-1 flex flex-col gap-5">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 {!workflowContext && <Button type="button" variant="ghost" size="sm" className="-ml-2" onClick={() => setPage(1)}>
@@ -1721,7 +1721,7 @@ export function ChartSourceForm({
               </div>
             </Tabs>
 
-            <div className="flex justify-end gap-2 pt-4 border-t">
+            <div className="flex justify-end gap-2 pt-4 border-t mt-auto">
                 <Button type="button" variant="outline" onClick={handleCancel}>
                   <X className="h-4 w-4 mr-2" />
                   Cancel

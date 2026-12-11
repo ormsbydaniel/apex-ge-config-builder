@@ -199,7 +199,7 @@ const LayersTabCore = ({
     {chartFormOnly && (
       <Dialog open onOpenChange={handleChartDialogOpenChange}>
         <DialogContent
-          className="max-w-[min(1200px,95vw)] w-[95vw] max-h-[90vh] overflow-y-auto p-0"
+          className="max-w-[min(1200px,95vw)] w-[95vw] min-h-[min(716px,90vh)] max-h-[90vh] overflow-y-auto p-0 flex flex-col"
           onInteractOutside={(e) => e.preventDefault()}
           onChangeCapture={() => { chartDirtyRef.current = true; }}
           onInputCapture={() => { chartDirtyRef.current = true; }}

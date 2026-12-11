@@ -199,7 +199,7 @@ export const WorkflowsTab = ({
       </CardContent>
 
       <Dialog open={!!chartWorkflow} onOpenChange={open => { if (!open) closeChart(); }}>
-        <DialogContent className="max-w-[95vw] w-[1400px] max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-[95vw] w-[1400px] min-h-[min(716px,90vh)] max-h-[90vh] overflow-y-auto flex flex-col">
           <DialogHeader>
             <DialogTitle>{chartSelection?.chartIndex !== undefined ? 'Edit Chart' : 'Add Chart'} · {chartWorkflow?.serviceTitle || chartWorkflow?.serviceId}</DialogTitle>
             <DialogDescription className="sr-only">Algorithm result chart settings</DialogDescription>
