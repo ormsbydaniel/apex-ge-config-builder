@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { FieldValuesDiagram } from './FieldValuesDiagram';
+import { PixelValuesDiagram } from './PixelValuesDiagram';
 import { getChartRecipe, TIME_SERIES_UNAVAILABLE, type ChartRecipeId } from './chartRecipes';
 
 /** Placeholder diagram: dashed frame, one box per flow step, arrows between. */
@@ -31,6 +32,7 @@ export const RecipeDiagramPlaceholder: React.FC<{ steps: string[]; label: string
 /** Draws the diagram for a recipe. Real diagrams will replace the placeholder here. */
 export const RecipeDiagram: React.FC<{ id: ChartRecipeId }> = ({ id }) => {
   if (id === 'fieldValues') return <FieldValuesDiagram />;
+  if (id === 'pixelValues') return <PixelValuesDiagram />;
   const r = getChartRecipe(id);
   return <RecipeDiagramPlaceholder steps={r.flow} label={`${r.title}: ${r.flow.join(' to ')}`} />;
 };
