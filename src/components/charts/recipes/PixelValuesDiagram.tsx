@@ -62,6 +62,9 @@ export const PixelValuesDiagram: React.FC = () => (
     ))}
     <line x1="272" y1="62" x2="272" y2="134" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
     <line x1="272" y1="130" x2="346" y2="130" stroke="hsl(var(--muted-foreground))" strokeWidth="1" />
+    {BANDS.map((band, i) => band.name !== 'B04' && (
+      <text key={band.name} x={px(i)} y="142" textAnchor="middle" fontSize="7" fill="hsl(var(--muted-foreground))">{band.name}</text>
+    ))}
     <Caption x={306}>Plotted as a curve</Caption>
   </svg>
 );
