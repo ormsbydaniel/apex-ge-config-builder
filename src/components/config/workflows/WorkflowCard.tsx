@@ -295,10 +295,13 @@ export const WorkflowCard = ({
                 {workflow.charts !== undefined && <Button variant="ghost" size="sm" onClick={() => {
                   const { charts: _charts, ...automatic } = workflow;
                   onUpdate(automatic);
-                }}>Use automatic charts</Button>}
-                {workflow.charts === undefined && <Button variant="ghost" size="sm" onClick={() => onUpdate({ ...workflow, charts: [] })}>Disable charts</Button>}
+                }}>Use default chart</Button>}
               </div>
-              {workflow.charts === undefined ? <p className="text-xs text-muted-foreground">Automatic result charts</p> : workflow.charts.length === 0 ? <p className="text-xs text-muted-foreground">Result charts disabled</p> : null}
+              <p className="text-xs text-muted-foreground">
+                {workflow.charts?.length
+                  ? 'Custom charts replace the default chart. Remove them all (or select Use default chart) to return to the default.'
+                  : 'If the algorithm returns data that can be shown in a chart, a default chart will be displayed. Select Add Chart to replace it with a custom chart of your own.'}
+              </p>
               <ChartsTab source={adapter} sourceLabel="Algorithm result CSV" services={[]} layerIndex={index}
                 onAdd={onAddChart} onStartChartForm={onAddChart}
                 onEditChartSource={(_, chartIndex) => onEditChart(chartIndex)}

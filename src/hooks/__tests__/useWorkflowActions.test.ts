@@ -97,10 +97,10 @@ describe('useWorkflowActions', () => {
     expect(chart.traces[0].filter.exclude.values).toEqual([0]);
   });
 
-  it('keeps an explicitly empty chart list when deleting the last chart', () => {
+  it('returns to the default chart when deleting the last custom chart', () => {
     const dispatch = vi.fn();
     const { result } = renderHook(() => useWorkflowActions({ config: { workflows: [{ ...makeWf('a'), charts: [{ title: 'Only' }] }] }, dispatch }));
     act(() => result.current.removeWorkflowChart(0, 0));
-    expect(dispatch.mock.calls[0][0].payload[0].charts).toEqual([]);
+    expect('charts' in dispatch.mock.calls[0][0].payload[0]).toBe(false);
   });
 });

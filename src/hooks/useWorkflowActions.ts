@@ -79,11 +79,17 @@ export const useWorkflowActions = ({ config, dispatch }: UseWorkflowActionsProps
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [config.workflows, dispatch]);
 
+  // An empty list would disable the Explorer's default chart, so removing the last custom chart drops the key.
+  const withCharts = (item: any, charts: ChartConfig[]) => {
+    if (charts.length) return { ...item, charts };
+    const { charts: _c, ...rest } = item;
+    return rest;
+  };
   const changeCharts = useCallback((workflowIndex: number, change: (charts: ChartConfig[]) => ChartConfig[]) => {
     const workflow = config.workflows?.[workflowIndex];
     if (!workflow) return;
     const next = (config.workflows ?? []).map((item, index) => index === workflowIndex
-      ? { ...item, charts: change(item.charts ?? []) } : item);
+      ? withCharts(item, change(item.charts ?? [])) : item);
     dispatch({ type: 'UPDATE_WORKFLOWS', payload: next });
   }, [config.workflows, dispatch]);
 

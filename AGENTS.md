@@ -38,7 +38,7 @@
 - Store value filters only on chart traces (including legacy CSV pies); apply the shared `traceFilter` pipeline to all preview sources, with drop-only pixel rules and bucket-last sorting, so saved rules and sampled previews follow the same Explorer contract.
 
 - Workflow chart inspection lives in `src/utils/charts/algorithmDefinition.ts` and only infers recognised result-connected graph patterns; synthetic and real samples stay in memory so arbitrary algorithm definitions are never executed or mistaken for real results.
-- Workflow charts use the existing `ChartSourceForm` with workflow context and serialize via `saveWorkflowChart` without the first source URL; absent charts retain Explorer defaults while an empty array explicitly disables charts.
+- Workflow charts use the existing `ChartSourceForm` with workflow context and serialize via `saveWorkflowChart` without the first source URL; absent charts mean the Explorer default chart (sensible defaults, agreed with the GE developer), the Builder never writes an empty array, and removing the last custom chart drops the key.
 - CSV column toggles and new workflow sample defaults share `csvColumnTraces` so initial and bulk selection use consistent trace defaults without overwriting saved chart choices.
 - Chart recipe page guidance text and diagrams live in `src/components/charts/recipes/`, so the wording and diagrams for each recipe stay in one place.
 - Recipe SVGs reuse `diagramParts` card frames, arrows and captions; show CSV URL locations as alternative branches converging on one table, so the diagram does not imply both inputs are required.

@@ -48,8 +48,7 @@ it('adds, duplicates, edits and removes a chart through the workflow card and di
   expect(screen.getByText('Adapted', { exact: true })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Delete Adapted' }));
   expect(saved().charts.map((c: any) => c.title)).toEqual(['Red mean']);
-  fireEvent.click(screen.getByRole('button', { name: 'Use automatic charts' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Use default chart' }));
   expect(saved().charts).toBeUndefined();
-  fireEvent.click(screen.getByRole('button', { name: 'Disable charts' }));
-  expect(saved().charts).toEqual([]);
+  expect(screen.queryByRole('button', { name: 'Disable charts' })).not.toBeInTheDocument();
 });
